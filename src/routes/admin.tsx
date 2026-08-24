@@ -259,8 +259,8 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
 
   async function forceCancelActiveTask(task: Task) {
     const number = task.id.slice(0, 8).toUpperCase();
-    const confirmation = task.cancel_requested_at
-      ? "機器人已離線，確定將訂單 #{{number}} 強制結案為取消？"
+    const confirmation = robotStatus?.online === false
+      ? "機器人目前離線，無法傳送停車指令。請先目視確認車輛已停止，再將訂單 #{{number}} 強制結案為取消。"
       : "確定強制取消執行中的訂單 #{{number}}？系統會要求機器人立即停止。";
     if (
       !confirm(
@@ -282,7 +282,9 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
       alert(
         tr(
           result.outcome === "cancelled"
-            ? "任務已強制取消。"
+            ? robotStatus?.online === false
+              ? "任務資料已強制結案；離線機器人未收到停車指令。"
+              : "任務已強制取消。"
             : "已要求機器人停止，待車端確認後完成取消。",
         ),
       );
@@ -424,11 +426,11 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
                       <AlertTriangle className="h-3.5 w-3.5" />
                     )}
                     {tr(
-                      t.cancel_requested_at
-                        ? robotStatus?.online === false
-                          ? "離線強制結案"
-                          : "停止處理中..."
-                        : "強制取消",
+                      robotStatus?.online === false
+                        ? "離線強制結案"
+                        : t.cancel_requested_at
+                          ? "停止處理中..."
+                          : "強制取消",
                     )}
                   </button>
                 )}

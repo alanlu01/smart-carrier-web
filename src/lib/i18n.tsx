@@ -86,8 +86,12 @@ const EN = new Map<string, string>([
     "Force-cancel active order #{{number}}? The robot will be told to stop immediately.",
   ],
   [
-    "機器人已離線，確定將訂單 #{{number}} 強制結案為取消？",
-    "The robot is offline. Force-close order #{{number}} as cancelled?",
+    "機器人目前離線，無法傳送停車指令。請先目視確認車輛已停止，再將訂單 #{{number}} 強制結案為取消。",
+    "The robot is offline, so no stop command can be delivered. Visually confirm that it has stopped before force-closing order #{{number}}.",
+  ],
+  [
+    "任務資料已強制結案；離線機器人未收到停車指令。",
+    "The task record was force-closed; the offline robot did not receive a stop command.",
   ],
   [
     "任務已開始或狀態已變更，無法取消。",
