@@ -72,8 +72,21 @@ const EN = new Map<string, string>([
   ["強制取消", "Force cancel"],
   ["停止處理中...", "Stopping..."],
   ["離線強制結案", "Force-close offline task"],
-  ["請輸入管理員取消權杖。", "Enter the admin cancellation token."],
-  ["管理員取消權杖錯誤，請重新輸入。", "Invalid admin cancellation token. Please try again."],
+  ["管理員登入", "Administrator login"],
+  ["管理員密碼", "Administrator password"],
+  ["登入管理後台", "Sign in to admin console"],
+  ["請稍後再試", "Try again later"],
+  ["管理員密碼錯誤。", "Incorrect administrator password."],
+  ["管理員登入已過期，請重新登入。", "Your administrator session has expired. Sign in again."],
+  ["無法登入管理後台，請稍後再試。", "Unable to sign in. Please try again later."],
+  [
+    "請先通過後端驗證，才能讀取與操作正式任務。",
+    "Server authentication is required before tasks can be viewed or managed.",
+  ],
+  [
+    "登入失敗次數過多，請等待 {{seconds}} 秒後再試。",
+    "Too many failed attempts. Try again in {{seconds}} seconds.",
+  ],
   ["任務已強制取消。", "The task has been force-cancelled."],
   [
     "已要求機器人停止，待車端確認後完成取消。",

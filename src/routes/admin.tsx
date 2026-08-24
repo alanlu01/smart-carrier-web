@@ -4,9 +4,9 @@ import { z } from "zod";
 import { QRCodeSVG } from "qrcode.react";
 import {
   ApiError,
-  cancelOrder,
   forceCancelOrder,
   getRobotStatus,
+  loginAdmin,
   listLocations,
   listOrders,
   type ApiRobotStatus,
@@ -46,6 +46,8 @@ import {
   RotateCcw,
   Play,
   PackageOpen,
+  LockKeyhole,
+  LogIn,
 } from "lucide-react";
 
 const searchSchema = z.object({ demo: z.coerce.boolean().optional() });
@@ -79,6 +81,8 @@ function AdminPage() {
   useLanguage();
   const { demo: demoMode } = Route.useSearch();
   const [tab, setTab] = useState<"tasks" | "locations" | "qr">("tasks");
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const expireSession = useCallback(() => setAdminToken(null), []);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -108,34 +112,133 @@ function AdminPage() {
             </Link>
           </div>
         </div>
-        <div className="mx-auto flex max-w-6xl gap-1 px-6">
-          {[
-            { k: "tasks", label: "任務佇列", icon: ListChecks },
-            { k: "locations", label: "地點管理", icon: MapPin },
-            { k: "qr", label: "QR Code", icon: QrCode },
-          ].map((t) => (
-            <button
-              key={t.k}
-              onClick={() => setTab(t.k as typeof tab)}
-              className={`flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-medium transition ${
-                tab === t.k
-                  ? "border-primary text-primary"
-                  : "border-transparent text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <t.icon className="h-4 w-4" />
-              {tr(t.label)}
-            </button>
-          ))}
-        </div>
+        {adminToken && (
+          <div className="mx-auto flex max-w-6xl gap-1 px-6">
+            {[
+              { k: "tasks", label: "任務佇列", icon: ListChecks },
+              { k: "locations", label: "地點管理", icon: MapPin },
+              { k: "qr", label: "QR Code", icon: QrCode },
+            ].map((t) => (
+              <button
+                key={t.k}
+                onClick={() => setTab(t.k as typeof tab)}
+                className={`flex items-center gap-1.5 border-b-2 px-4 py-3 text-sm font-medium transition ${
+                  tab === t.k
+                    ? "border-primary text-primary"
+                    : "border-transparent text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                <t.icon className="h-4 w-4" />
+                {tr(t.label)}
+              </button>
+            ))}
+          </div>
+        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-6 py-8">
-        {demoMode && <DemoBanner />}
-        {tab === "tasks" && <TasksPanel demoMode={Boolean(demoMode)} />}
-        {tab === "locations" && <LocationsPanel demoMode={Boolean(demoMode)} />}
-        {tab === "qr" && <QRPanel demoMode={Boolean(demoMode)} />}
+        {!adminToken ? (
+          <AdminLogin onLoggedIn={setAdminToken} />
+        ) : (
+          <>
+            {demoMode && <DemoBanner />}
+            {tab === "tasks" && (
+              <TasksPanel
+                demoMode={Boolean(demoMode)}
+                adminToken={adminToken}
+                onSessionExpired={expireSession}
+              />
+            )}
+            {tab === "locations" && <LocationsPanel demoMode={Boolean(demoMode)} />}
+            {tab === "qr" && <QRPanel demoMode={Boolean(demoMode)} />}
+          </>
+        )}
       </main>
+    </div>
+  );
+}
+
+function AdminLogin({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [retryAfter, setRetryAfter] = useState(0);
+
+  useEffect(() => {
+    if (retryAfter <= 0) return;
+    const timer = window.setInterval(() => {
+      setRetryAfter((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryAfter]);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!password || submitting || retryAfter > 0) return;
+    setSubmitting(true);
+    setError(null);
+    try {
+      const session = await loginAdmin(password);
+      setPassword("");
+      onLoggedIn(session.access_token);
+    } catch (loginError) {
+      if (loginError instanceof ApiError && loginError.status === 429) {
+        const seconds = loginError.retryAfter ?? 30;
+        setRetryAfter(seconds);
+        setError(tr("登入失敗次數過多，請等待 {{seconds}} 秒後再試。", { seconds }));
+      } else if (loginError instanceof ApiError && loginError.status === 401) {
+        setError(tr("管理員密碼錯誤。"));
+      } else {
+        setError(tr("無法登入管理後台，請稍後再試。"));
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto mt-10 max-w-sm rounded-2xl border border-border bg-card p-6 shadow-lg">
+      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+        <LockKeyhole className="h-6 w-6" />
+      </div>
+      <div className="mt-4 text-center">
+        <h1 className="text-lg font-bold">{tr("管理員登入")}</h1>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {tr("請先通過後端驗證，才能讀取與操作正式任務。")}
+        </p>
+      </div>
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        <label className="block text-sm font-medium">
+          {tr("管理員密碼")}
+          <input
+            type="password"
+            inputMode="numeric"
+            autoComplete="current-password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={submitting || retryAfter > 0}
+            autoFocus
+            className="mt-2 w-full rounded-xl border border-border bg-background px-4 py-3 font-mono text-lg tracking-[0.35em] outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
+          />
+        </label>
+        {error && (
+          <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2 text-xs text-destructive">
+            {error}
+          </div>
+        )}
+        <button
+          type="submit"
+          disabled={!password || submitting || retryAfter > 0}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {submitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <LogIn className="h-4 w-4" />
+          )}
+          {tr(retryAfter > 0 ? "請稍後再試" : "登入管理後台")}
+        </button>
+      </form>
     </div>
   );
 }
@@ -161,7 +264,15 @@ function DemoBanner() {
   );
 }
 
-function TasksPanel({ demoMode }: { demoMode: boolean }) {
+function TasksPanel({
+  demoMode,
+  adminToken,
+  onSessionExpired,
+}: {
+  demoMode: boolean;
+  adminToken: string;
+  onSessionExpired: () => void;
+}) {
   const { language } = useLanguage();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [locs, setLocs] = useState<Record<string, Location>>({});
@@ -194,14 +305,18 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
       return;
     }
 
-    const tasksAndLocationsPromise = Promise.all([listOrders(200), listLocations()]);
+    const tasksAndLocationsPromise = Promise.all([listOrders(adminToken, 200), listLocations()]);
     const robotStatusPromise = getRobotStatus("R1");
     try {
       const [tasksData, locationsData] = await tasksAndLocationsPromise;
       setTasks(tasksData);
       setLocs(Object.fromEntries(locationsData.map((x) => [x.code, x])));
       setLoadError(null);
-    } catch {
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSessionExpired();
+        return;
+      }
       setLoadError(tr("無法連線至後端服務，請稍後再試。"));
       setTasks((current) => current ?? []);
     }
@@ -212,7 +327,7 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
       setRobotStatus(null);
       setRobotLoadError(tr("無法讀取機器人狀態。"));
     }
-  }, [demoMode]);
+  }, [adminToken, demoMode, onSessionExpired]);
 
   useEffect(() => {
     void reload();
@@ -243,10 +358,13 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
 
     setCancellingTaskId(task.id);
     try {
-      await cancelOrder(task.id);
+      await forceCancelOrder(task.id, adminToken);
       await reload();
     } catch (error) {
-      if (error instanceof ApiError && error.status === 409) {
+      if (error instanceof ApiError && error.status === 401) {
+        onSessionExpired();
+        alert(tr("管理員登入已過期，請重新登入。"));
+      } else if (error instanceof ApiError && error.status === 409) {
         alert(tr("任務已開始或狀態已變更，無法取消。"));
       } else {
         alert(tr("取消訂單失敗，請稍後再試。"));
@@ -259,22 +377,11 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
 
   async function forceCancelActiveTask(task: Task) {
     const number = task.id.slice(0, 8).toUpperCase();
-    const confirmation = robotStatus?.online === false
-      ? "機器人目前離線，無法傳送停車指令。請先目視確認車輛已停止，再將訂單 #{{number}} 強制結案為取消。"
-      : "確定強制取消執行中的訂單 #{{number}}？系統會要求機器人立即停止。";
-    if (
-      !confirm(
-        tr(confirmation, { number }),
-      )
-    )
-      return;
-
-    let adminToken = window.sessionStorage.getItem("smart-carrier-admin-token") ?? "";
-    if (!adminToken) {
-      adminToken = prompt(tr("請輸入管理員取消權杖。"))?.trim() ?? "";
-      if (!adminToken) return;
-      window.sessionStorage.setItem("smart-carrier-admin-token", adminToken);
-    }
+    const confirmation =
+      robotStatus?.online === false
+        ? "機器人目前離線，無法傳送停車指令。請先目視確認車輛已停止，再將訂單 #{{number}} 強制結案為取消。"
+        : "確定強制取消執行中的訂單 #{{number}}？系統會要求機器人立即停止。";
+    if (!confirm(tr(confirmation, { number }))) return;
 
     setCancellingTaskId(task.id);
     try {
@@ -291,8 +398,8 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
       await reload();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        window.sessionStorage.removeItem("smart-carrier-admin-token");
-        alert(tr("管理員取消權杖錯誤，請重新輸入。"));
+        onSessionExpired();
+        alert(tr("管理員登入已過期，請重新登入。"));
       } else if (error instanceof ApiError && error.status === 409) {
         alert(tr("任務已結束或狀態已變更，請重新確認。"));
       } else {

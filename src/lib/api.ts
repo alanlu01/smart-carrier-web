@@ -74,6 +74,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly retryAfter: number | null = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -98,7 +99,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const body = (await response.json().catch(() => null)) as { detail?: string } | null;
-    throw new ApiError(body?.detail || `Request failed (${response.status})`, response.status);
+    const retryAfterHeader = response.headers.get("Retry-After");
+    const retryAfter = retryAfterHeader ? Number.parseInt(retryAfterHeader, 10) : null;
+    throw new ApiError(
+      body?.detail || `Request failed (${response.status})`,
+      response.status,
+      Number.isFinite(retryAfter) ? retryAfter : null,
+    );
   }
 
   return (await response.json()) as T;
@@ -112,8 +119,21 @@ export function getRobotStatus(robotId = "R1"): Promise<ApiRobotStatus> {
   return request(`/api/v1/robots/${encodeURIComponent(robotId)}/status`);
 }
 
-export function listOrders(limit = 200): Promise<ApiTask[]> {
-  return request(`/api/v1/orders?limit=${limit}`);
+export function loginAdmin(password: string): Promise<{
+  access_token: string;
+  token_type: "bearer";
+  expires_in: number;
+}> {
+  return request("/api/v1/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ password }),
+  });
+}
+
+export function listOrders(adminToken: string, limit = 200): Promise<ApiTask[]> {
+  return request(`/api/v1/admin/orders?limit=${limit}`, {
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
 }
 
 export function getOrder(taskId: string): Promise<ApiTask> {
