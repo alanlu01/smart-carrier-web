@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   ApiError,
   cancelOrder,
+  forceCancelOrder,
   getRobotStatus,
   listLocations,
   listOrders,
@@ -63,7 +64,14 @@ export const Route = createFileRoute("/admin")({
 
 type Task = Pick<
   ApiTask,
-  "id" | "location_code" | "status" | "note" | "robot_id" | "created_at" | "updated_at"
+  | "id"
+  | "location_code"
+  | "status"
+  | "note"
+  | "robot_id"
+  | "created_at"
+  | "updated_at"
+  | "cancel_requested_at"
 >;
 type Location = { code: string; name: string; description: string | null };
 
@@ -176,6 +184,7 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
           robot_id: task.robotId,
           created_at: task.createdAt,
           updated_at: task.updatedAt,
+          cancel_requested_at: null,
         })),
       );
       setLocs(Object.fromEntries(state.locations.map((x) => [x.code, x as Location])));
@@ -241,6 +250,51 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
         alert(tr("任務已開始或狀態已變更，無法取消。"));
       } else {
         alert(tr("取消訂單失敗，請稍後再試。"));
+      }
+      await reload();
+    } finally {
+      setCancellingTaskId(null);
+    }
+  }
+
+  async function forceCancelActiveTask(task: Task) {
+    const number = task.id.slice(0, 8).toUpperCase();
+    const confirmation = task.cancel_requested_at
+      ? "機器人已離線，確定將訂單 #{{number}} 強制結案為取消？"
+      : "確定強制取消執行中的訂單 #{{number}}？系統會要求機器人立即停止。";
+    if (
+      !confirm(
+        tr(confirmation, { number }),
+      )
+    )
+      return;
+
+    let adminToken = window.sessionStorage.getItem("smart-carrier-admin-token") ?? "";
+    if (!adminToken) {
+      adminToken = prompt(tr("請輸入管理員取消權杖。"))?.trim() ?? "";
+      if (!adminToken) return;
+      window.sessionStorage.setItem("smart-carrier-admin-token", adminToken);
+    }
+
+    setCancellingTaskId(task.id);
+    try {
+      const result = await forceCancelOrder(task.id, adminToken);
+      alert(
+        tr(
+          result.outcome === "cancelled"
+            ? "任務已強制取消。"
+            : "已要求機器人停止，待車端確認後完成取消。",
+        ),
+      );
+      await reload();
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        window.sessionStorage.removeItem("smart-carrier-admin-token");
+        alert(tr("管理員取消權杖錯誤，請重新輸入。"));
+      } else if (error instanceof ApiError && error.status === 409) {
+        alert(tr("任務已結束或狀態已變更，請重新確認。"));
+      } else {
+        alert(tr("強制取消失敗，請稍後再試。"));
       }
       await reload();
     } finally {
@@ -352,6 +406,30 @@ function TasksPanel({ demoMode }: { demoMode: boolean }) {
                       <XCircle className="h-3.5 w-3.5" />
                     )}
                     {tr(cancellingTaskId === t.id ? "取消中..." : "取消訂單")}
+                  </button>
+                )}
+                {!demoMode && t.status === "in_progress" && (
+                  <button
+                    type="button"
+                    disabled={
+                      cancellingTaskId === t.id ||
+                      (Boolean(t.cancel_requested_at) && robotStatus?.online !== false)
+                    }
+                    onClick={() => void forceCancelActiveTask(t)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive/15 disabled:cursor-wait disabled:opacity-60"
+                  >
+                    {cancellingTaskId === t.id || (t.cancel_requested_at && robotStatus?.online) ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <AlertTriangle className="h-3.5 w-3.5" />
+                    )}
+                    {tr(
+                      t.cancel_requested_at
+                        ? robotStatus?.online === false
+                          ? "離線強制結案"
+                          : "停止處理中..."
+                        : "強制取消",
+                    )}
                   </button>
                 )}
               </div>

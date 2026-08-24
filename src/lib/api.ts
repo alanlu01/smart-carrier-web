@@ -26,6 +26,8 @@ export type ApiTask = {
   updated_at: string | null;
   assigned_at: string | null;
   completed_at: string | null;
+  cancel_requested_at: string | null;
+  cancel_reason: string | null;
 };
 
 export type ApiRobotSlotStatus = {
@@ -127,4 +129,15 @@ export function createOrder(input: CreateOrderInput): Promise<ApiTask> {
 
 export function cancelOrder(taskId: string): Promise<{ ok: boolean }> {
   return request(`/api/v1/orders/${encodeURIComponent(taskId)}/cancel`, { method: "POST" });
+}
+
+export function forceCancelOrder(
+  taskId: string,
+  adminToken: string,
+): Promise<{ ok: boolean; outcome: "cancelled" | "cancellation_requested" }> {
+  return request(`/api/v1/admin/orders/${encodeURIComponent(taskId)}/force-cancel`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({ reason: "Cancelled from admin console" }),
+  });
 }

@@ -69,6 +69,26 @@ const EN = new Map<string, string>([
   ["確定取消等待中的訂單 #{{number}}？", "Cancel pending order #{{number}}?"],
   ["取消訂單", "Cancel order"],
   ["取消中...", "Cancelling..."],
+  ["強制取消", "Force cancel"],
+  ["停止處理中...", "Stopping..."],
+  ["離線強制結案", "Force-close offline task"],
+  ["請輸入管理員取消權杖。", "Enter the admin cancellation token."],
+  ["管理員取消權杖錯誤，請重新輸入。", "Invalid admin cancellation token. Please try again."],
+  ["任務已強制取消。", "The task has been force-cancelled."],
+  [
+    "已要求機器人停止，待車端確認後完成取消。",
+    "The robot has been told to stop. Cancellation will finish after it confirms.",
+  ],
+  ["任務已結束或狀態已變更，請重新確認。", "The task has ended or changed state."],
+  ["強制取消失敗，請稍後再試。", "Unable to force-cancel. Please try again later."],
+  [
+    "確定強制取消執行中的訂單 #{{number}}？系統會要求機器人立即停止。",
+    "Force-cancel active order #{{number}}? The robot will be told to stop immediately.",
+  ],
+  [
+    "機器人已離線，確定將訂單 #{{number}} 強制結案為取消？",
+    "The robot is offline. Force-close order #{{number}} as cancelled?",
+  ],
   [
     "任務已開始或狀態已變更，無法取消。",
     "The task has started or changed state and can no longer be cancelled.",
