@@ -77,9 +77,20 @@ export const Route = createFileRoute("/call")({
 
 type Location = Pick<ApiLocation, "code" | "name" | "description"> &
   Partial<Pick<ApiLocation, "floor" | "x" | "y" | "yaw">>;
-type Task = Pick<ApiTask, "id" | "status" | "location_code" | "created_at">;
+type Task = Pick<ApiTask, "id" | "status" | "location_code" | "created_at"> &
+  Partial<
+    Pick<
+      ApiTask,
+      | "progress_state"
+      | "progress_message"
+      | "expected_slot"
+      | "changed_slot"
+      | "action_deadline"
+      | "result_note"
+    >
+  >;
 
-type PowerBank = { id: string; battery: number };
+type PowerBank = { id: string; battery: number | null; slot?: number };
 type ShopItem = {
   id: string;
   name: string;
@@ -332,7 +343,7 @@ function CallPage() {
       }
     };
     void refresh();
-    const timer = window.setInterval(refresh, 5000);
+    const timer = window.setInterval(refresh, 3000);
     return () => {
       active = false;
       window.clearInterval(timer);
@@ -453,7 +464,9 @@ function CallPage() {
   const liveSlotsHealthy = Boolean(
     robotStatus?.online &&
     robotStatus.slots.length === 3 &&
-    robotStatus.slots.every((slot) => slot.sensor_ok && slot.status !== "unknown"),
+    robotStatus.slots.every(
+      (slot) => !slot.enabled || (slot.sensor_ok && slot.status !== "unknown"),
+    ),
   );
   const availableBanks =
     demoMode && demoState
@@ -463,19 +476,26 @@ function CallPage() {
       : liveSlotsHealthy
         ? robotStatus!.slots
             .filter(
-              (slot): slot is ApiRobotSlotStatus & { bank_id: string; charge: number } =>
+              (slot): slot is ApiRobotSlotStatus & { bank_id: string } =>
+                slot.enabled &&
                 (slot.status === "ready" || slot.status === "full") &&
-                slot.bank_id !== null &&
-                slot.charge !== null,
+                slot.bank_id !== null,
             )
-            .map((slot) => ({ id: slot.bank_id, battery: Math.round(slot.charge) }))
+            .map((slot) => ({
+              id: slot.bank_id,
+              slot: slot.slot,
+              battery: slot.charge == null ? null : Math.round(slot.charge),
+            }))
         : [];
   const emptySlots =
     demoMode && demoState
       ? demoState.slots.filter((slot) => slot.status === "empty").length
       : liveSlotsHealthy
-        ? robotStatus!.slots.filter((slot) => slot.status === "empty").length
+        ? robotStatus!.slots.filter((slot) => slot.enabled && slot.status === "empty").length
         : 0;
+  const disabledSlots = demoMode
+    ? []
+    : (robotStatus?.slots ?? []).filter((slot) => !slot.enabled).map((slot) => slot.slot);
   const robotBattery = demoMode ? demoState?.robot.battery : robotStatus?.battery;
   const robotBatteryText = robotBattery == null ? "—" : `${Math.round(robotBattery)}%`;
   const robotStateText = demoMode
@@ -564,19 +584,26 @@ function CallPage() {
         </div>
 
         {loc && (
-          <div className="mt-3 grid grid-cols-3 gap-2 text-center text-[10px]">
-            <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
-              <div className="font-bold text-primary">{availableBanks.length}</div>
-              <div className="text-muted-foreground">{tr("可租借")}</div>
+          <div className="mt-3">
+            <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
+              <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
+                <div className="font-bold text-primary">{availableBanks.length}</div>
+                <div className="text-muted-foreground">{tr("可租借")}</div>
+              </div>
+              <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
+                <div className="font-bold text-amber-600">{emptySlots}</div>
+                <div className="text-muted-foreground">{tr("可歸還槽")}</div>
+              </div>
+              <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
+                <div className="font-bold text-emerald-600">{robotBatteryText}</div>
+                <div className="text-muted-foreground">{tr("車載電量")}</div>
+              </div>
             </div>
-            <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
-              <div className="font-bold text-amber-600">{emptySlots}</div>
-              <div className="text-muted-foreground">{tr("可歸還槽")}</div>
-            </div>
-            <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
-              <div className="font-bold text-emerald-600">{robotBatteryText}</div>
-              <div className="text-muted-foreground">{tr("車載電量")}</div>
-            </div>
+            {disabledSlots.length > 0 && (
+              <div className="mt-2 rounded-lg bg-slate-900/70 px-3 py-1.5 text-center text-[10px] text-white">
+                {tr(`槽位 ${disabledSlots.join("、")} 維護停用，不提供租借或歸還`)}
+              </div>
+            )}
           </div>
         )}
 
@@ -617,7 +644,7 @@ function CallPage() {
                   onRent={(pb, plan) =>
                     createTask(
                       "powerbank",
-                      `租借 ${pb.id}（電量 ${pb.battery}%）· ${plan.label} NT$${plan.price}`,
+                      `租借 ${pb.id}（電量 ${pb.battery == null ? "待估測" : `${pb.battery}%`}）· ${plan.label} NT$${plan.price}`,
                       { powerBankId: pb.id, plan, total: plan.price + DEPOSIT },
                     )
                   }
@@ -945,9 +972,14 @@ function PowerBankFlow({
               >
                 <BatteryIcon pct={b.battery} />
                 <div className="flex-1">
-                  <div className="text-sm font-semibold">{b.id}</div>
+                  <div className="text-sm font-semibold">
+                    {b.slot ? `${tr("槽位")} ${b.slot} · ` : ""}
+                    {b.id}
+                  </div>
                   <div className="text-xs text-muted-foreground">
-                    {tr("電量 {{battery}}%", { battery: b.battery })}
+                    {b.battery == null
+                      ? tr("電量待估測")
+                      : tr("電量 {{battery}}%", { battery: b.battery })}
                   </div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -964,7 +996,10 @@ function PowerBankFlow({
     <PaymentSheet
       summary={[
         { k: "租借方案", v: tr(plan!.label) },
-        { k: "行動電源", v: `${pb!.id}（${pb!.battery}%）` },
+        {
+          k: "行動電源",
+          v: `${pb!.slot ? `${tr("槽位")} ${pb!.slot} · ` : ""}${pb!.id}（${pb!.battery == null ? tr("電量待估測") : `${pb!.battery}%`}）`,
+        },
         { k: "租借費用", v: `NT$ ${plan!.price}` },
         { k: "押金（歸還退還）", v: `NT$ ${DEPOSIT}` },
       ]}
@@ -992,7 +1027,8 @@ function StepHead({ title, sub }: { title: string; sub?: string }) {
     </div>
   );
 }
-function BatteryIcon({ pct }: { pct: number }) {
+function BatteryIcon({ pct }: { pct: number | null }) {
+  if (pct == null) return <BatteryCharging className="h-5 w-5 text-muted-foreground" />;
   if (pct >= 70) return <BatteryFull className="h-5 w-5 text-success" />;
   if (pct >= 35) return <BatteryMedium className="h-5 w-5 text-warning" />;
   return <BatteryLow className="h-5 w-5 text-destructive" />;
@@ -1756,6 +1792,7 @@ function TaskTracker({
   const { language } = useLanguage();
   const demo = rich.demo === true;
   const [demoStage, setDemoStage] = useState<SimStage>("pending");
+  const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
 
   useEffect(() => {
     if (!demo || !rich.demoTaskId) return;
@@ -1772,12 +1809,38 @@ function TaskTracker({
     };
   }, [demo, rich.demoTaskId]);
 
+  useEffect(() => {
+    const deadline = rich.db.action_deadline;
+    if (!deadline) {
+      setSecondsRemaining(null);
+      return;
+    }
+    const refresh = () =>
+      setSecondsRemaining(Math.max(0, Math.ceil((Date.parse(deadline) - Date.now()) / 1000)));
+    refresh();
+    const timer = window.setInterval(refresh, 1000);
+    return () => window.clearInterval(timer);
+  }, [rich.db.action_deadline]);
+
+  const progressStage: Record<string, SimStage> = {
+    task_accepted: "assigned",
+    precheck: "assigned",
+    navigating: "moving",
+    arrived: "arrived",
+    waiting_action: "serving",
+    wrong_slot: "serving",
+    verifying_action: "serving",
+    result_pending: "serving",
+    result_acked: "completed",
+  };
   const liveStage: SimStage =
     rich.db.status === "done"
       ? "completed"
-      : rich.db.status === "in_progress"
-        ? "moving"
-        : "pending";
+      : rich.db.progress_state && progressStage[rich.db.progress_state]
+        ? progressStage[rich.db.progress_state]
+        : rich.db.status === "in_progress"
+          ? "moving"
+          : "pending";
   const activeStage = demo ? demoStage : liveStage;
   const current = STAGES.find((stage) => stage.key === activeStage) ?? STAGES[0];
   const currentStageIndex = Math.max(
@@ -1815,11 +1878,17 @@ function TaskTracker({
               ? "任務已取消"
               : rich.db.status === "failed"
                 ? "任務執行失敗"
-                : current.label,
+                : rich.db.progress_state === "wrong_slot"
+                  ? "操作槽位錯誤"
+                  : current.label,
           )}
         </h2>
         <p className="text-xs text-muted-foreground">
-          {tr(terminalError ? "如仍需要服務，請返回首頁重新建立任務。" : current.hint)}
+          {tr(
+            terminalError
+              ? rich.db.result_note || "如仍需要服務，請返回首頁重新建立任務。"
+              : rich.db.progress_message || current.hint,
+          )}
         </p>
       </div>
 
@@ -1878,15 +1947,34 @@ function TaskTracker({
 
       {/* Kind-specific info panel */}
       {arrived && !finished && (
-        <div className="mt-5 rounded-2xl border-2 border-[hsl(30_95%_55%)]/40 bg-[hsl(30_95%_55%)]/8 p-4 text-center">
+        <div
+          className={`mt-5 rounded-2xl border-2 p-4 text-center ${
+            rich.db.progress_state === "wrong_slot"
+              ? "border-destructive/50 bg-destructive/10"
+              : "border-[hsl(30_95%_55%)]/40 bg-[hsl(30_95%_55%)]/8"
+          }`}
+        >
           <div className="text-sm font-bold text-[hsl(30_95%_35%)]">{tr("FlowBot 已抵達")}</div>
           <div className="mt-1 text-xs text-muted-foreground">
-            {rich.kind === "powerbank" && tr("請從機器人取出口拿取行動電源")}
+            {rich.db.progress_state === "wrong_slot" &&
+              tr(
+                `您操作了 ${rich.db.changed_slot ?? "其他"} 號槽；請先復原，再操作 ${rich.db.expected_slot ?? "指定"} 號槽`,
+              )}
+            {rich.db.progress_state !== "wrong_slot" &&
+              rich.kind === "powerbank" &&
+              tr(`請從 ${rich.db.expected_slot ?? "指定"} 號槽取走行動電源`)}
             {rich.kind === "shop" && tr("請從機器人商品出口拿取商品")}
-            {rich.kind === "return" && tr("請將行動電源放入機器人歸還口")}
+            {rich.db.progress_state !== "wrong_slot" &&
+              rich.kind === "return" &&
+              tr(`請將行動電源放入 ${rich.db.expected_slot ?? "指定"} 號槽`)}
             {rich.kind === "nav" && tr("跟隨機器人前往目的地")}
             {rich.kind === "callbot" && tr("機器人已到達您的位置")}
           </div>
+          {secondsRemaining !== null && (
+            <div className="mt-2 text-xs font-bold text-amber-700">
+              {tr(`剩餘 ${secondsRemaining} 秒；30 秒時會提醒，60 秒未完成將結束任務`)}
+            </div>
+          )}
           <div className="mt-3 flex items-center justify-center gap-2 text-[hsl(30_95%_45%)]">
             <ArrowRight className="h-5 w-5 animate-pulse" />
             <span className="text-xs font-bold">{tr("請取出物品")}</span>

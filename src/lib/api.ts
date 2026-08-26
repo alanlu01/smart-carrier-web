@@ -28,12 +28,19 @@ export type ApiTask = {
   completed_at: string | null;
   cancel_requested_at: string | null;
   cancel_reason: string | null;
+  progress_state: string | null;
+  progress_message: string | null;
+  expected_slot: number | null;
+  changed_slot: number | null;
+  action_deadline: string | null;
+  progress_updated_at: string | null;
 };
 
 export type ApiRobotSlotStatus = {
   slot: number;
   bank_id: string | null;
-  status: "empty" | "low" | "ready" | "full" | "unknown";
+  status: "empty" | "low" | "ready" | "full" | "unknown" | "disabled";
+  enabled: boolean;
   voltage: number | null;
   current: number | null;
   charge: number | null;

@@ -673,6 +673,7 @@ function liveModeLabel(mode: string) {
 }
 
 function slotStatusLabel(status: ApiRobotStatus["slots"][number]["status"], sensorOk: boolean) {
+  if (status === "disabled") return "維護停用";
   if (!sensorOk || status === "unknown") return "感測異常";
   const labels = {
     empty: "空槽",
@@ -684,6 +685,7 @@ function slotStatusLabel(status: ApiRobotStatus["slots"][number]["status"], sens
 }
 
 function slotStatusClass(status: ApiRobotStatus["slots"][number]["status"], sensorOk: boolean) {
+  if (status === "disabled") return "bg-slate-800 text-white";
   if (!sensorOk || status === "unknown") return "bg-red-100 text-red-700";
   if (status === "empty") return "bg-slate-100 text-slate-600";
   if (status === "low") return "bg-amber-100 text-amber-700";
