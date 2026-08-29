@@ -32,7 +32,9 @@ export type ApiTask = {
   progress_message: string | null;
   expected_slot: number | null;
   changed_slot: number | null;
+  changed_slots: number[];
   action_deadline: string | null;
+  progress_event_id: string | null;
   progress_updated_at: string | null;
 };
 

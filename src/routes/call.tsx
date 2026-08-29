@@ -56,6 +56,7 @@ import {
   Trash2,
   ArrowRight,
   Wallet,
+  AlertTriangle,
 } from "lucide-react";
 
 const searchSchema = z.object({
@@ -85,7 +86,10 @@ type Task = Pick<ApiTask, "id" | "status" | "location_code" | "created_at"> &
       | "progress_message"
       | "expected_slot"
       | "changed_slot"
+      | "changed_slots"
       | "action_deadline"
+      | "progress_event_id"
+      | "progress_updated_at"
       | "result_note"
     >
   >;
@@ -268,6 +272,7 @@ function CallPage() {
   const [demoState, setDemoState] = useState<DemoState | null>(null);
   const [robotStatus, setRobotStatus] = useState<ApiRobotStatus | null>(null);
   const [robotStatusUnavailable, setRobotStatusUnavailable] = useState(false);
+  const [taskConnectionLost, setTaskConnectionLost] = useState(false);
 
   useEffect(() => {
     if (!locCode) {
@@ -338,7 +343,6 @@ function CallPage() {
         setRobotStatusUnavailable(false);
       } catch {
         if (!active) return;
-        setRobotStatus(null);
         setRobotStatusUnavailable(true);
       }
     };
@@ -351,25 +355,33 @@ function CallPage() {
   }, [demoMode]);
 
   const liveTaskId = rich && !rich.demo ? rich.db.id : null;
+  const liveTaskStatus = rich && !rich.demo ? rich.db.status : null;
   useEffect(() => {
-    if (!liveTaskId) return;
+    if (!liveTaskId) {
+      setTaskConnectionLost(false);
+      return;
+    }
     const taskId = liveTaskId;
     let active = true;
     const refresh = async () => {
       try {
         const task = await getOrder(taskId);
-        if (active) setRich((current) => (current ? { ...current, db: task } : current));
+        if (active) {
+          setRich((current) => (current ? { ...current, db: task } : current));
+          setTaskConnectionLost(false);
+        }
       } catch {
-        // A temporary polling failure should not discard the order shown to the customer.
+        if (active) setTaskConnectionLost(true);
       }
     };
     void refresh();
-    const timer = window.setInterval(refresh, 3000);
+    const terminal = ["done", "cancelled", "failed"].includes(liveTaskStatus ?? "");
+    const timer = terminal ? null : window.setInterval(refresh, 1500);
     return () => {
       active = false;
-      window.clearInterval(timer);
+      if (timer !== null) window.clearInterval(timer);
     };
-  }, [liveTaskId]);
+  }, [liveTaskId, liveTaskStatus]);
 
   async function createTask(kind: RichTask["kind"], summary: string, extras?: RichTask["extras"]) {
     if (!loc || busy) return;
@@ -614,6 +626,7 @@ function CallPage() {
               rich={rich}
               loc={loc!}
               demo={demoMode}
+              connectionLost={taskConnectionLost}
               onCancel={cancelTask}
               onDone={() => {
                 setRich(null);
@@ -1782,10 +1795,12 @@ function TaskTracker({
   loc,
   onCancel,
   onDone,
+  connectionLost,
 }: {
   rich: RichTask;
   loc: Location;
   demo: boolean;
+  connectionLost: boolean;
   onCancel: () => void;
   onDone: () => void;
 }) {
@@ -1793,6 +1808,29 @@ function TaskTracker({
   const demo = rich.demo === true;
   const [demoStage, setDemoStage] = useState<SimStage>("pending");
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
+  const [wrongSlotAlertOpen, setWrongSlotAlertOpen] = useState(false);
+  const seenWrongSlotEvents = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (demo || rich.db.progress_state !== "wrong_slot") return;
+    const changed = rich.db.changed_slots?.length
+      ? rich.db.changed_slots.join(",")
+      : String(rich.db.changed_slot ?? "other");
+    const eventKey =
+      rich.db.progress_event_id ??
+      `${rich.db.id}:${rich.db.progress_updated_at ?? "unknown"}:${changed}`;
+    if (seenWrongSlotEvents.current.has(eventKey)) return;
+    seenWrongSlotEvents.current.add(eventKey);
+    setWrongSlotAlertOpen(true);
+  }, [
+    demo,
+    rich.db.id,
+    rich.db.progress_state,
+    rich.db.progress_event_id,
+    rich.db.progress_updated_at,
+    rich.db.changed_slot,
+    rich.db.changed_slots,
+  ]);
 
   useEffect(() => {
     if (!demo || !rich.demoTaskId) return;
@@ -1831,6 +1869,7 @@ function TaskTracker({
     wrong_slot: "serving",
     verifying_action: "serving",
     result_pending: "serving",
+    recovery_required: "serving",
     result_acked: "completed",
   };
   const liveStage: SimStage =
@@ -1853,6 +1892,14 @@ function TaskTracker({
   const canCancel = demo || rich.db.status === "pending";
   const executing = !demo && rich.db.status === "in_progress";
   const arrived = currentStageIndex >= 3;
+  const changedSlots = rich.db.changed_slots?.length
+    ? rich.db.changed_slots
+    : rich.db.changed_slot
+      ? [rich.db.changed_slot]
+      : [];
+  const changedSlotsText = changedSlots.length ? changedSlots.join("、") : "其他";
+  const recoveryRequired = rich.db.progress_state === "recovery_required";
+  const resultPending = rich.db.progress_state === "result_pending";
 
   const kindLabel = {
     powerbank: "行動電源租借",
@@ -1880,17 +1927,32 @@ function TaskTracker({
                 ? "任務執行失敗"
                 : rich.db.progress_state === "wrong_slot"
                   ? "操作槽位錯誤"
-                  : current.label,
+                  : recoveryRequired
+                    ? "任務需要安全復原"
+                    : resultPending
+                      ? "操作已完成"
+                      : current.label,
           )}
         </h2>
         <p className="text-xs text-muted-foreground">
           {tr(
             terminalError
               ? rich.db.result_note || "如仍需要服務，請返回首頁重新建立任務。"
-              : rich.db.progress_message || current.hint,
+              : resultPending
+                ? "操作已完成，正在同步結果，請勿重複操作"
+                : recoveryRequired
+                  ? rich.db.progress_message || "機器人已停止移動，正在等待系統復原與結果同步。"
+                  : rich.db.progress_message || current.hint,
           )}
         </p>
       </div>
+
+      {connectionLost && !demo && (
+        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{tr("連線暫時中斷，畫面保留最後狀態；恢復連線後會自動更新。")}</span>
+        </div>
+      )}
 
       {/* Robot animation */}
       <div className="mt-5 flex justify-center">
@@ -1958,7 +2020,7 @@ function TaskTracker({
           <div className="mt-1 text-xs text-muted-foreground">
             {rich.db.progress_state === "wrong_slot" &&
               tr(
-                `您操作了 ${rich.db.changed_slot ?? "其他"} 號槽；請先復原，再操作 ${rich.db.expected_slot ?? "指定"} 號槽`,
+                `您操作了 ${changedSlotsText} 號槽；請先全部復原，再操作 ${rich.db.expected_slot ?? "指定"} 號槽`,
               )}
             {rich.db.progress_state !== "wrong_slot" &&
               rich.kind === "powerbank" &&
@@ -1978,6 +2040,36 @@ function TaskTracker({
           <div className="mt-3 flex items-center justify-center gap-2 text-[hsl(30_95%_45%)]">
             <ArrowRight className="h-5 w-5 animate-pulse" />
             <span className="text-xs font-bold">{tr("請取出物品")}</span>
+          </div>
+        </div>
+      )}
+
+      {wrongSlotAlertOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 px-5 backdrop-blur-sm">
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="wrong-slot-title"
+            className="w-full max-w-sm rounded-3xl border-2 border-red-400 bg-white p-6 text-center shadow-2xl"
+          >
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
+              <AlertTriangle className="h-9 w-9 text-red-600" />
+            </div>
+            <h3 id="wrong-slot-title" className="mt-4 text-xl font-black text-red-700">
+              {tr("操作槽位錯誤")}
+            </h3>
+            <p className="mt-2 text-sm font-semibold text-slate-700">
+              {tr(
+                `偵測到 ${changedSlotsText} 號槽異動。請先全部恢復原狀，再操作 ${rich.db.expected_slot ?? "指定"} 號槽。`,
+              )}
+            </p>
+            <button
+              type="button"
+              onClick={() => setWrongSlotAlertOpen(false)}
+              className="mt-5 w-full rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700"
+            >
+              {tr("我知道了")}
+            </button>
           </div>
         </div>
       )}
