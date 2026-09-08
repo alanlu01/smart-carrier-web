@@ -1,0 +1,49 @@
+import type { ApiRobotSlotStatus, ApiTask } from "./api";
+
+export function usableSlot(slot: ApiRobotSlotStatus) {
+  return slot.enabled && slot.sensor_ok && !["unknown", "disabled"].includes(slot.status);
+}
+
+export function slotChargeLabel(slot: ApiRobotSlotStatus): string {
+  if (!usableSlot(slot)) return "不可用";
+  if (slot.status === "low") return "充電中";
+  if (slot.status === "empty") return "0%";
+  if (slot.status === "full") return "100%";
+  return slot.charge == null ? "無法估算" : `${slot.charge}%`;
+}
+
+export function isTerminal(status: string) {
+  return ["done", "failed", "cancelled"].includes(status);
+}
+
+export function deadlineSeconds(deadline: string | null | undefined, now = Date.now()) {
+  if (!deadline) return null;
+  const timestamp = Date.parse(deadline);
+  return Number.isFinite(timestamp) ? Math.max(0, Math.ceil((timestamp - now) / 1000)) : null;
+}
+
+export function taskProgressLabel(
+  task: Pick<ApiTask, "status" | "progress_state" | "cancel_requested_at">,
+) {
+  if (task.status === "done") return "任務完成";
+  if (task.status === "failed") return "任務失敗";
+  if (task.status === "cancelled") return "任務已取消";
+  if (task.cancel_requested_at) return "等待機器人安全停止";
+  const labels: Record<string, string> = {
+    queued_on_robot: "已由機器人接單，等待執行",
+    task_accepted: "機器人已接受任務",
+    precheck: "執行前檢查",
+    navigating: "機器人前往中",
+    arrived: "機器人已抵達",
+    waiting_action: "等待取走／放入行動電源",
+    wrong_slot: "操作槽位錯誤",
+    verifying_action: "正在確認實體操作",
+    result_pending: "操作已完成，正在同步結果",
+    result_acked: "正在確認訂單結果",
+    recovery_required: "任務需要安全復原",
+  };
+  return (
+    labels[task.progress_state ?? ""] ??
+    (task.status === "in_progress" ? labels.queued_on_robot : "等待接單")
+  );
+}

@@ -1,0 +1,60 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  deadlineSeconds,
+  isTerminal,
+  slotChargeLabel,
+  taskProgressLabel,
+  usableSlot,
+} from "../src/lib/live-state.ts";
+import type { ApiRobotSlotStatus } from "../src/lib/api.ts";
+
+const slot = (overrides: Partial<ApiRobotSlotStatus>): ApiRobotSlotStatus => ({
+  slot: 3,
+  bank_id: "PB-03",
+  status: "full",
+  enabled: true,
+  sensor_ok: true,
+  charge: null,
+  voltage: null,
+  current: null,
+  updated_at: null,
+  ...overrides,
+});
+
+test("all three slots follow heartbeat availability and unknown charge is never zero", () => {
+  assert.equal(usableSlot(slot({})), true);
+  assert.equal(usableSlot(slot({ enabled: false })), false);
+  assert.equal(usableSlot(slot({ sensor_ok: false })), false);
+  assert.equal(slotChargeLabel(slot({})), "100%");
+  assert.equal(slotChargeLabel(slot({ status: "empty" })), "0%");
+  assert.equal(slotChargeLabel(slot({ status: "low", charge: 42 })), "充電中");
+  assert.equal(slotChargeLabel(slot({ status: "ready" })), "無法估算");
+  assert.equal(slotChargeLabel(slot({ status: "unknown" })), "不可用");
+});
+
+test("deadline countdown does not decide terminal status", () => {
+  assert.equal(deadlineSeconds("2026-09-08T00:01:00Z", Date.parse("2026-09-08T00:00:30Z")), 30);
+  assert.equal(deadlineSeconds("2026-09-08T00:01:00Z", Date.parse("2026-09-08T00:01:01Z")), 0);
+  assert.equal(deadlineSeconds("invalid"), null);
+  assert.equal(isTerminal("in_progress"), false);
+  for (const status of ["done", "failed", "cancelled"]) assert.equal(isTerminal(status), true);
+});
+
+test("queue, sync and safe cancellation stay distinct from completion", () => {
+  const task = {
+    status: "in_progress" as const,
+    progress_state: "queued_on_robot",
+    cancel_requested_at: null,
+  };
+  assert.equal(taskProgressLabel(task), "已由機器人接單，等待執行");
+  assert.equal(
+    taskProgressLabel({ ...task, progress_state: "result_pending" }),
+    "操作已完成，正在同步結果",
+  );
+  assert.equal(
+    taskProgressLabel({ ...task, cancel_requested_at: "2026-09-08T00:00:00Z" }),
+    "等待機器人安全停止",
+  );
+  assert.equal(taskProgressLabel({ ...task, status: "done" }), "任務完成");
+});

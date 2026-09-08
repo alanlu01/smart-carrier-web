@@ -12,6 +12,7 @@ import {
   type ApiRobotStatus,
   type ApiTask,
 } from "@/lib/api";
+import { slotChargeLabel, usableSlot, taskProgressLabel } from "@/lib/live-state";
 import { LanguageToggle, tr, useLanguage } from "@/lib/i18n";
 import {
   advanceAllDemoTasks,
@@ -50,7 +51,9 @@ import {
   LogIn,
 } from "lucide-react";
 
-const searchSchema = z.object({ demo: z.coerce.boolean().optional() });
+const searchSchema = z.object({
+  demo: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
+});
 
 export const Route = createFileRoute("/admin")({
   validateSearch: searchSchema,
@@ -74,7 +77,20 @@ type Task = Pick<
   | "created_at"
   | "updated_at"
   | "cancel_requested_at"
->;
+> &
+  Partial<
+    Pick<
+      ApiTask,
+      | "progress_state"
+      | "progress_message"
+      | "expected_slot"
+      | "changed_slot"
+      | "changed_slots"
+      | "warning"
+      | "result_note"
+      | "action_deadline"
+    >
+  >;
 type Location = { code: string; name: string; description: string | null };
 
 function AdminPage() {
@@ -306,7 +322,7 @@ function TasksPanel({
     }
 
     const tasksAndLocationsPromise = Promise.all([listOrders(adminToken, 200), listLocations()]);
-    const robotStatusPromise = getRobotStatus("R1");
+    const robotStatusPromise = getRobotStatus("R1").catch(() => null);
     try {
       const [tasksData, locationsData] = await tasksAndLocationsPromise;
       setTasks(tasksData);
@@ -321,8 +337,9 @@ function TasksPanel({
       setTasks((current) => current ?? []);
     }
     try {
-      setRobotStatus(await robotStatusPromise);
-      setRobotLoadError(null);
+      const robot = await robotStatusPromise;
+      setRobotStatus(robot);
+      setRobotLoadError(robot ? null : tr("無法讀取機器人狀態。"));
     } catch {
       setRobotStatus(null);
       setRobotLoadError(tr("無法讀取機器人狀態。"));
@@ -378,9 +395,7 @@ function TasksPanel({
   async function forceCancelActiveTask(task: Task) {
     const number = task.id.slice(0, 8).toUpperCase();
     const confirmation =
-      robotStatus?.online === false
-        ? "機器人目前離線，無法傳送停車指令。請先目視確認車輛已停止，再將訂單 #{{number}} 強制結案為取消。"
-        : "確定強制取消執行中的訂單 #{{number}}？系統會要求機器人立即停止。";
+      "確定取消執行中的訂單 #{{number}}？系統會等待機器人確認安全停止，離線時會保留取消要求。";
     if (!confirm(tr(confirmation, { number }))) return;
 
     setCancellingTaskId(task.id);
@@ -389,9 +404,7 @@ function TasksPanel({
       alert(
         tr(
           result.outcome === "cancelled"
-            ? robotStatus?.online === false
-              ? "任務資料已強制結案；離線機器人未收到停車指令。"
-              : "任務已強制取消。"
+            ? "任務已取消。"
             : "已要求機器人停止，待車端確認後完成取消。",
         ),
       );
@@ -412,7 +425,12 @@ function TasksPanel({
   }
 
   const pending = tasks?.filter((t) => t.status === "pending").length ?? 0;
-  const inProgress = tasks?.filter((t) => t.status === "in_progress").length ?? 0;
+  const queued = (task: Task) =>
+    !demoMode &&
+    task.status === "in_progress" &&
+    (!task.progress_state || ["queued_on_robot", "task_accepted"].includes(task.progress_state));
+  const queuedCount = tasks?.filter(queued).length ?? 0;
+  const inProgress = tasks?.filter((t) => t.status === "in_progress" && !queued(t)).length ?? 0;
   const doneToday =
     tasks?.filter(
       (t) =>
@@ -429,8 +447,9 @@ function TasksPanel({
           {loadError}
         </div>
       )}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-4">
         <Stat label={tr("等待中")} value={pending} icon={Clock} tint="warning" />
+        <Stat label={tr("已接單等待")} value={queuedCount} icon={Clock} tint="primary" />
         <Stat label={tr("執行中")} value={inProgress} icon={Radio} tint="primary" />
         <Stat label={tr("今日完成")} value={doneToday} icon={CheckCircle2} tint="success" />
       </div>
@@ -457,7 +476,7 @@ function TasksPanel({
           <div className="divide-y divide-border">
             {tasks.map((t) => (
               <div key={t.id} className="flex flex-wrap items-center gap-4 p-4 hover:bg-muted/30">
-                <StatusBadge status={t.status} />
+                <StatusBadge status={t.status} queued={queued(t)} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="font-medium">
@@ -474,6 +493,35 @@ function TasksPanel({
                     {t.robot_id && ` · 🤖 ${t.robot_id}`}
                     {t.note && ` · ${tr(t.note)}`}
                   </div>
+                  <div className="mt-1 font-mono text-xs text-muted-foreground">
+                    #{t.id.slice(0, 8).toUpperCase()}
+                  </div>
+                  {!demoMode && (
+                    <div className="mt-2 space-y-1 text-xs">
+                      <div className="font-semibold text-primary">
+                        {tr(taskProgressLabel({ ...t, progress_state: t.progress_state ?? null }))}
+                      </div>
+                      {t.progress_message && <div>{tr(t.progress_message)}</div>}
+                      {t.expected_slot != null && (
+                        <div>
+                          {tr("指定槽位")}：{t.expected_slot}
+                        </div>
+                      )}
+                      {t.progress_state === "wrong_slot" && (
+                        <div className="font-bold text-destructive">
+                          您操作了{" "}
+                          {(t.changed_slots?.length ? t.changed_slots : [t.changed_slot])
+                            .filter(Boolean)
+                            .join("、")}{" "}
+                          號槽，請先恢復，再操作 {t.expected_slot ?? "指定"} 號槽。
+                        </div>
+                      )}
+                      {t.warning && !["done", "failed", "cancelled"].includes(t.status) && (
+                        <div className="text-amber-700">{tr("操作即將逾時")}</div>
+                      )}
+                      {t.result_note && <div>{tr(t.result_note)}</div>}
+                    </div>
+                  )}
                 </div>
                 {demoMode && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -566,9 +614,9 @@ function LiveRobotPanel({
   }
 
   const available = status.slots.filter(
-    (slot) => slot.sensor_ok && (slot.status === "ready" || slot.status === "full"),
+    (slot) => usableSlot(slot) && (slot.status === "ready" || slot.status === "full"),
   ).length;
-  const empty = status.slots.filter((slot) => slot.sensor_ok && slot.status === "empty").length;
+  const empty = status.slots.filter((slot) => usableSlot(slot) && slot.status === "empty").length;
   const location = status.location_code
     ? status.location_code
     : status.x !== null && status.y !== null
@@ -609,6 +657,19 @@ function LiveRobotPanel({
         </div>
       </div>
 
+      <div className="border-b border-border px-4 py-3 text-xs">
+        <div className="font-semibold">
+          {tr("機器人已接單")}：{status.claimed_task_ids?.length ?? 0} / 3
+        </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {(status.claimed_task_ids ?? []).map((id) => (
+            <span key={id} className="rounded-lg bg-secondary px-2 py-1">
+              #{id.slice(0, 8).toUpperCase()} ·{" "}
+              {tr(id === status.current_task_id ? "執行中" : "已由機器人接單，等待執行")}
+            </span>
+          ))}
+        </div>
+      </div>
       <div className="grid gap-3 p-4 sm:grid-cols-4">
         <MiniMetric label={tr("目前位置")} value={location} icon={MapPin} />
         <MiniMetric
@@ -636,14 +697,14 @@ function LiveRobotPanel({
                 {tr("槽位")} {slot.slot}
               </span>
               <span
-                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${slotStatusClass(slot.status, slot.sensor_ok)}`}
+                className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${slotStatusClass(slot.enabled ? slot.status : "disabled", slot.sensor_ok)}`}
               >
-                {tr(slotStatusLabel(slot.status, slot.sensor_ok))}
+                {tr(slotStatusLabel(slot.enabled ? slot.status : "disabled", slot.sensor_ok))}
               </span>
             </div>
             <div className="mt-2 text-sm font-semibold">{slot.bank_id ?? "—"}</div>
             <div className="mt-1 text-[11px] text-muted-foreground">
-              {tr("電量")} {slot.charge === null ? "—" : `${slot.charge}%`} ·{" "}
+              {tr("電量")} {tr(slotChargeLabel(slot))} ·{" "}
               {slot.voltage === null ? "—" : `${slot.voltage.toFixed(3)} V`} ·{" "}
               {slot.current === null ? "—" : `${slot.current.toFixed(3)} A`}
             </div>
@@ -677,7 +738,7 @@ function slotStatusLabel(status: ApiRobotStatus["slots"][number]["status"], sens
   if (!sensorOk || status === "unknown") return "感測異常";
   const labels = {
     empty: "空槽",
-    low: "低電量",
+    low: "充電中",
     ready: "可租借",
     full: "已充滿",
   } as const;
@@ -813,7 +874,7 @@ function Stat({
   );
 }
 
-function StatusBadge({ status }: { status: Task["status"] }) {
+function StatusBadge({ status, queued }: { status: Task["status"]; queued?: boolean }) {
   const map: Record<Task["status"], { label: string; cls: string; Icon: React.ElementType }> = {
     pending: {
       label: "等待中",
@@ -821,7 +882,7 @@ function StatusBadge({ status }: { status: Task["status"] }) {
       Icon: Clock,
     },
     in_progress: {
-      label: "執行中",
+      label: queued ? "已接單等待" : "執行中",
       cls: "bg-primary/10 text-primary border-primary/30",
       Icon: Radio,
     },

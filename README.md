@@ -42,3 +42,34 @@ VITE_API_BASE_URL=https://api.138-2-34-203.sslip.io
 - 顧客端可以讀取地點、建立及取消工單，並每 3 秒同步工單狀態。
 - 管理端每 5 秒同步工單及地點；公開靜態網站不包含管理密鑰，因此正式資料的異動功能需等管理員登入 API 完成後開放。
 - `?demo=true` 仍使用 `localStorage`，不受網路或後端狀態影響。
+
+## Live workflow verification
+
+The production location list always comes from the API. Only `?demo=true` enables
+local demo data. API failures never substitute demo coordinates. Navigation orders
+send the selected destination code, and all production orders send `quantity: 1`.
+
+The admin console displays all claimed IDs, the current task, and each order's own
+queue/progress/result state. Customer progress uses the API deadline, never marks an
+order terminal on arrival or timeout, and restores the active order after a page
+reload. During `result_pending` it hides physical-action instructions and new-order
+controls. Active cancellation waits for the robot's safe-stop acknowledgement.
+
+```bash
+npm run typecheck
+npm test
+npm run lint
+npm run build
+```
+
+For local UI verification with four independent fixture orders and three enabled
+slots, start `python3 tests/mock_api.py`, then in another terminal:
+
+```bash
+VITE_API_BASE_URL=http://127.0.0.1:8765 npm run dev -- --host 127.0.0.1 --port 5174
+```
+
+Open `http://127.0.0.1:5174/#/admin` (any dummy password) or
+`http://127.0.0.1:5174/#/call?location=A1`. This separate local fixture server is never
+included in production builds. Its `POST /qa/progress` endpoint updates only its last
+in-memory fixture order for testing wrong-slot, deadline, sync, and terminal screens.

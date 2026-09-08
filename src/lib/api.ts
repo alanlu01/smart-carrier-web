@@ -28,6 +28,7 @@ export type ApiTask = {
   completed_at: string | null;
   cancel_requested_at: string | null;
   cancel_reason: string | null;
+  warning: boolean;
   progress_state: string | null;
   progress_message: string | null;
   expected_slot: number | null;
@@ -61,6 +62,7 @@ export type ApiRobotStatus = {
   yaw: number | null;
   last_seen_at: string;
   current_task_id: string | null;
+  claimed_task_ids: string[];
   slots: ApiRobotSlotStatus[];
 };
 
