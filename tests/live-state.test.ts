@@ -58,3 +58,36 @@ test("queue, sync and safe cancellation stay distinct from completion", () => {
   );
   assert.equal(taskProgressLabel({ ...task, status: "done" }), "任務完成");
 });
+
+test("manual finalize appears only after a minute of waiting for safe stop", async () => {
+  const { canOfferForceFinalize } = await import("../src/lib/live-state.ts");
+  const now = Date.parse("2026-09-15T00:01:00Z");
+  assert.equal(
+    canOfferForceFinalize(
+      { status: "in_progress", cancel_requested_at: "2026-09-15T00:00:00Z" },
+      now,
+    ),
+    true,
+  );
+  assert.equal(
+    canOfferForceFinalize(
+      { status: "in_progress", cancel_requested_at: "2026-09-15T00:00:01Z" },
+      now,
+    ),
+    false,
+  );
+  assert.equal(
+    canOfferForceFinalize({ status: "in_progress", cancel_requested_at: null }, now),
+    false,
+  );
+  assert.equal(
+    canOfferForceFinalize({ status: "in_progress", cancel_requested_at: "invalid" }, now),
+    false,
+  );
+  for (const status of ["done", "failed", "cancelled", "pending"] as const) {
+    assert.equal(
+      canOfferForceFinalize({ status, cancel_requested_at: "2026-09-15T00:00:00Z" }, now),
+      false,
+    );
+  }
+});

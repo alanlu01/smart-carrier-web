@@ -7,6 +7,31 @@ const STORAGE_KEY = "smart-carrier-language";
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
+  ["已人工確認車輛停止並強制結案", "Manually confirm the robot has stopped and finalize"],
+  ["人工確認停止後強制結案", "Finalize after visually confirming the robot has stopped"],
+  [
+    "此操作只會將訂單結案，不會讓機器人停車。請到車旁目視確認車輛已停止；離線或等待逾時都不代表已停止。",
+    "This closes the order only; it does not stop the robot. Visually confirm at the robot that it has stopped moving. An offline status or timeout is not confirmation.",
+  ],
+  [
+    "我已在現場目視確認這台機器人已停止移動",
+    "I have visually confirmed on site that this robot has stopped moving",
+  ],
+  ["確認強制結案為取消", "Confirm and finalize as cancelled"],
+  ["正在確認結案結果…", "Confirming the final result\u2026"],
+  ["等待機器人安全停止", "Waiting for the robot to stop safely"],
+  [
+    "訂單狀態已變更，無法強制結案；請確認最新狀態。",
+    "The order state changed. It could not be finalized; check the latest status.",
+  ],
+  [
+    "訂單狀態已變更，請關閉並確認最新狀態。",
+    "The order state changed. Close this dialog and check the latest status.",
+  ],
+  [
+    "未能確認結案結果。請恢復連線並確認最新訂單狀態，再重新核取確認；不會自動重送。",
+    "The final result could not be confirmed. Restore the connection, check the latest order status and confirm again. This action will not retry automatically.",
+  ],
   ["室內定位 · QR Code 派發", "Indoor positioning · QR dispatch"],
   ["掃碼即刻", "Scan to instantly"],
   ["呼叫服務機器人", "call a service robot"],

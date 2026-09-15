@@ -47,3 +47,14 @@ export function taskProgressLabel(
     (task.status === "in_progress" ? labels.queued_on_robot : "等待接單")
   );
 }
+
+// Offer manual intervention only after a safety-stop request has waited a full minute.
+export const FORCE_FINALIZE_WAIT_MS = 60_000;
+export function canOfferForceFinalize(
+  task: Pick<ApiTask, "status" | "cancel_requested_at">,
+  now = Date.now(),
+) {
+  if (task.status !== "in_progress" || !task.cancel_requested_at) return false;
+  const requested = Date.parse(task.cancel_requested_at);
+  return Number.isFinite(requested) && now - requested >= FORCE_FINALIZE_WAIT_MS;
+}

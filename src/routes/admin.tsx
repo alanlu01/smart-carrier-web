@@ -5,6 +5,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   ApiError,
   forceCancelOrder,
+  forceFinalizeOrder,
   getRobotStatus,
   loginAdmin,
   listLocations,
@@ -12,7 +13,20 @@ import {
   type ApiRobotStatus,
   type ApiTask,
 } from "@/lib/api";
-import { slotChargeLabel, usableSlot, taskProgressLabel } from "@/lib/live-state";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  slotChargeLabel,
+  usableSlot,
+  taskProgressLabel,
+  isTerminal,
+  canOfferForceFinalize,
+} from "@/lib/live-state";
 import { LanguageToggle, tr, useLanguage } from "@/lib/i18n";
 import {
   advanceAllDemoTasks,
@@ -297,6 +311,59 @@ function TasksPanel({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [robotLoadError, setRobotLoadError] = useState<string | null>(null);
   const [cancellingTaskId, setCancellingTaskId] = useState<string | null>(null);
+  const [finalizeTaskId, setFinalizeTaskId] = useState<string | null>(null);
+  const [confirmedStopped, setConfirmedStopped] = useState(false);
+  const [finalizing, setFinalizing] = useState(false);
+  const [finalizeError, setFinalizeError] = useState<string | null>(null);
+  const [clockNow, setClockNow] = useState(Date.now());
+  const finalizeTask = tasks?.find((task) => task.id === finalizeTaskId);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function openFinalize(task: Task) {
+    setConfirmedStopped(false);
+    setFinalizeError(null);
+    setFinalizeTaskId(task.id);
+  }
+
+  async function finalizeStoppedTask() {
+    if (
+      !finalizeTask ||
+      !confirmedStopped ||
+      finalizing ||
+      !canOfferForceFinalize(finalizeTask) ||
+      loadError
+    )
+      return;
+    setFinalizing(true);
+    setFinalizeError(null);
+    try {
+      await forceFinalizeOrder(finalizeTask.id, adminToken, confirmedStopped);
+      setFinalizeTaskId(null);
+      // Only a fresh API response can update the displayed task status.
+      await reload();
+    } catch (error) {
+      setConfirmedStopped(false);
+      if (error instanceof ApiError && error.status === 401) {
+        setFinalizeTaskId(null);
+        onSessionExpired();
+        alert(tr("管理員登入已過期，請重新登入。"));
+      } else if (error instanceof ApiError && error.status === 409) {
+        setFinalizeError(tr("訂單狀態已變更，無法強制結案；請確認最新狀態。"));
+        await reload();
+      } else {
+        setFinalizeError(
+          tr("未能確認結案結果。請恢復連線並確認最新訂單狀態，再重新核取確認；不會自動重送。"),
+        );
+        await reload();
+      }
+    } finally {
+      setFinalizing(false);
+    }
+  }
 
   const reload = useCallback(async () => {
     if (demoMode) {
@@ -501,13 +568,15 @@ function TasksPanel({
                       <div className="font-semibold text-primary">
                         {tr(taskProgressLabel({ ...t, progress_state: t.progress_state ?? null }))}
                       </div>
-                      {t.progress_message && <div>{tr(t.progress_message)}</div>}
-                      {t.expected_slot != null && (
+                      {!isTerminal(t.status) && t.progress_message && (
+                        <div>{tr(t.progress_message)}</div>
+                      )}
+                      {!isTerminal(t.status) && t.expected_slot != null && (
                         <div>
                           {tr("指定槽位")}：{t.expected_slot}
                         </div>
                       )}
-                      {t.progress_state === "wrong_slot" && (
+                      {!isTerminal(t.status) && t.progress_state === "wrong_slot" && (
                         <div className="font-bold text-destructive">
                           您操作了{" "}
                           {(t.changed_slots?.length ? t.changed_slots : [t.changed_slot])
@@ -569,24 +638,27 @@ function TasksPanel({
                   <button
                     type="button"
                     disabled={
-                      cancellingTaskId === t.id ||
-                      (Boolean(t.cancel_requested_at) && robotStatus?.online !== false)
+                      cancellingTaskId !== null || finalizing || Boolean(t.cancel_requested_at)
                     }
                     onClick={() => void forceCancelActiveTask(t)}
                     className="inline-flex items-center gap-1.5 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive transition hover:bg-destructive/15 disabled:cursor-wait disabled:opacity-60"
                   >
-                    {cancellingTaskId === t.id || (t.cancel_requested_at && robotStatus?.online) ? (
+                    {cancellingTaskId === t.id || t.cancel_requested_at ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
                       <AlertTriangle className="h-3.5 w-3.5" />
                     )}
-                    {tr(
-                      robotStatus?.online === false
-                        ? "離線強制結案"
-                        : t.cancel_requested_at
-                          ? "停止處理中..."
-                          : "強制取消",
-                    )}
+                    {tr(t.cancel_requested_at ? "等待機器人安全停止" : "強制取消")}
+                  </button>
+                )}
+                {!demoMode && canOfferForceFinalize(t, clockNow) && (
+                  <button
+                    type="button"
+                    disabled={finalizing || cancellingTaskId !== null || Boolean(loadError)}
+                    onClick={() => openFinalize(t)}
+                    className="rounded-lg border border-destructive px-3 py-2 text-xs font-semibold text-destructive disabled:opacity-50"
+                  >
+                    {tr("已人工確認車輛停止並強制結案")}
                   </button>
                 )}
               </div>
@@ -594,6 +666,74 @@ function TasksPanel({
           </div>
         )}
       </div>
+      <Dialog
+        open={finalizeTaskId !== null}
+        onOpenChange={(open) => {
+          if (!open && !finalizing) {
+            setFinalizeTaskId(null);
+            setConfirmedStopped(false);
+          }
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>{tr("人工確認停止後強制結案")}</DialogTitle>
+          <DialogDescription>
+            {tr(
+              "此操作只會將訂單結案，不會讓機器人停車。請到車旁目視確認車輛已停止；離線或等待逾時都不代表已停止。",
+            )}
+          </DialogDescription>
+          <p className="font-mono text-sm">#{finalizeTaskId?.slice(0, 8).toUpperCase()}</p>
+          <label className="flex items-start gap-3 text-sm font-semibold">
+            <input
+              type="checkbox"
+              checked={confirmedStopped}
+              disabled={finalizing}
+              onChange={(event) => setConfirmedStopped(event.target.checked)}
+              className="mt-1"
+            />
+            {tr("我已在現場目視確認這台機器人已停止移動")}
+          </label>
+          {finalizeError && (
+            <p role="alert" className="text-sm text-destructive">
+              {finalizeError}
+            </p>
+          )}
+          {(!finalizeTask || !canOfferForceFinalize(finalizeTask, clockNow)) && (
+            <p role="status" className="text-sm">
+              {tr("訂單狀態已變更，請關閉並確認最新狀態。")}
+            </p>
+          )}
+          {loadError && (
+            <p role="alert" className="text-sm text-destructive">
+              {loadError}
+            </p>
+          )}
+          <DialogFooter>
+            <button
+              type="button"
+              disabled={finalizing}
+              onClick={() => setFinalizeTaskId(null)}
+              className="rounded-lg border px-4 py-2"
+            >
+              {tr("返回")}
+            </button>
+            <button
+              type="button"
+              onClick={() => void finalizeStoppedTask()}
+              disabled={
+                !confirmedStopped ||
+                finalizing ||
+                !finalizeTask ||
+                !canOfferForceFinalize(finalizeTask, clockNow) ||
+                Boolean(loadError)
+              }
+              className="rounded-lg bg-destructive px-4 py-2 font-semibold text-white disabled:opacity-40"
+            >
+              {tr(finalizing ? "正在確認結案結果…" : "確認強制結案為取消")}
+            </button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

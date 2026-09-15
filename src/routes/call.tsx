@@ -15,6 +15,7 @@ import {
   type TaskType,
 } from "@/lib/api";
 import { deadlineSeconds, isTerminal, usableSlot, taskProgressLabel } from "@/lib/live-state";
+import { pollOrder } from "@/lib/order-polling";
 import { LanguageToggle, tr, useLanguage } from "@/lib/i18n";
 import {
   advanceDemoTask,
@@ -388,26 +389,15 @@ function CallPage() {
       setTaskConnectionLost(false);
       return;
     }
-    const taskId = liveTaskId;
-    let active = true;
-    const refresh = async () => {
-      try {
-        const task = await getOrder(taskId);
-        if (active) {
-          setRich((current) => (current ? { ...current, db: task } : current));
-          setTaskConnectionLost(false);
-        }
-      } catch {
-        if (active) setTaskConnectionLost(true);
-      }
-    };
-    void refresh();
-    const terminal = ["done", "cancelled", "failed"].includes(liveTaskStatus ?? "");
-    const timer = terminal ? null : window.setInterval(refresh, 1500);
-    return () => {
-      active = false;
-      if (timer !== null) window.clearInterval(timer);
-    };
+    if (isTerminal(liveTaskStatus ?? "")) return;
+    return pollOrder({
+      fetchOrder: (signal) => getOrder(liveTaskId, signal),
+      onTask: (task) => {
+        setRich((current) => (current?.db.id === liveTaskId ? { ...current, db: task } : current));
+        setTaskConnectionLost(false);
+      },
+      onError: () => setTaskConnectionLost(true),
+    });
   }, [liveTaskId, liveTaskStatus]);
 
   async function createTask(kind: RichTask["kind"], summary: string, extras?: RichTask["extras"]) {
@@ -1884,7 +1874,7 @@ function TaskTracker({
 
   useEffect(() => {
     const deadline = rich.db.action_deadline;
-    if (!deadline) {
+    if (!deadline || isTerminal(rich.db.status)) {
       setSecondsRemaining(null);
       return;
     }
@@ -1892,7 +1882,7 @@ function TaskTracker({
     refresh();
     const timer = window.setInterval(refresh, 1000);
     return () => window.clearInterval(timer);
-  }, [rich.db.action_deadline]);
+  }, [rich.db.action_deadline, rich.db.status]);
 
   const progressStage: Record<string, SimStage> = {
     queued_on_robot: "assigned",
@@ -1945,7 +1935,9 @@ function TaskTracker({
     !recoveryRequired &&
     !["verifying_action", "result_acked"].includes(rich.db.progress_state ?? "");
   const waitingWarning =
-    actionRequired && (rich.db.warning || (secondsRemaining !== null && secondsRemaining <= 30));
+    actionRequired &&
+    ((rich.db.warning && rich.db.progress_state !== "wrong_slot") ||
+      (secondsRemaining !== null && secondsRemaining <= 30));
 
   const kindLabel = {
     powerbank: "行動電源租借",
@@ -2123,7 +2115,7 @@ function TaskTracker({
         </div>
       )}
 
-      {wrongSlotAlertOpen && (
+      {wrongSlotAlertOpen && !finished && rich.db.progress_state === "wrong_slot" && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 px-5 backdrop-blur-sm">
           <div
             role="alertdialog"

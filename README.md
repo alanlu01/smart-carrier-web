@@ -73,3 +73,26 @@ Open `http://127.0.0.1:5174/#/admin` (any dummy password) or
 `http://127.0.0.1:5174/#/call?location=A1`. This separate local fixture server is never
 included in production builds. Its `POST /qa/progress` endpoint updates only its last
 in-memory fixture order for testing wrong-slot, deadline, sync, and terminal screens.
+
+### Manual finalization and reconnect handling
+
+Active customer orders poll every 1 second after each response, with at most one
+request in flight. A stalled request times out after 5 seconds and retries while
+preserving the last order. Polling stops immediately for API `done`, `failed`, or
+`cancelled` states. Terminal orders hide stale progress warnings, slot details,
+wrong-slot dialogs, and countdowns.
+
+The admin console's **強制取消** always uses `force-cancel` and waits for a safe-stop
+acknowledgement. After the cancellation request has remained active for at least
+60 seconds, it offers **已人工確認車輛停止並強制結案**. Opening this action does not
+send a request. The operator must visually verify the robot is stopped and check
+the confirmation box before submitting `force-finalize` with:
+
+```json
+{"reason":"Operator confirmed robot stopped","operator_confirmed_stopped":true}
+```
+
+Offline status alone never authorizes finalization. A 401 ends the admin session;
+a 409 or connection failure displays an error, clears the checkbox, and refreshes
+the order without changing its status locally. Finalization never retries automatically.
+The robot-only reconciliation endpoint is not called by the web client.

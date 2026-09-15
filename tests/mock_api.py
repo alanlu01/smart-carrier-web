@@ -11,10 +11,12 @@ def now():
 
 locations = [
     dict(code="A1", name="右樓梯口", x=7.7, y=-7.2, yaw=0, floor="3F", description=None),
-    dict(code="E1", name="左樓梯口", x=7, y=5.5, yaw=0, floor="3F", description=None),
+    dict(code="E1", name="左樓梯口", x=7.5, y=5.6, yaw=0, floor="3F", description=None),
     dict(code="F1", name="電機工程學系", x=-2.6, y=4.7, yaw=0, floor="3F", description=None),
 ]
 tasks = []
+requests = []
+config = {"finalize_error": 0, "orders_offline": False}
 
 
 def add_task(payload, state=None):
@@ -52,7 +54,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send({})
 
     def do_GET(self):
-        if self.path == "/api/v1/locations":
+        if self.path == "/qa/requests":
+            self.send(requests)
+        elif self.path == "/api/v1/locations":
             self.send(locations)
         elif self.path == "/api/v1/robots/R1/status":
             claimed = [t for t in tasks if t["status"] == "in_progress"][:3]
@@ -68,6 +72,10 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path.startswith("/api/v1/admin/orders"):
             self.send(tasks)
         elif self.path.startswith("/api/v1/orders/"):
+            if config["orders_offline"]:
+                self.send({"detail": "Simulated hotspot outage"}, 503)
+                return
+            requests.append(dict(method="GET", path=self.path, at=now()))
             task = next((t for t in tasks if t["id"] == self.path.split("/")[-1]), None)
             self.send(task, 200 if task else 404)
         else:
@@ -75,7 +83,36 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         payload = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))) or "{}")
-        if self.path == "/api/v1/admin/login":
+        requests.append(dict(method="POST", path=self.path, body=payload, at=now()))
+        if self.path == "/qa/config":
+            config.update(payload)
+            self.send(config)
+        elif self.path == "/qa/stuck":
+            tasks[0].update(status="in_progress", cancel_requested_at=(datetime.now(UTC)-timedelta(seconds=61)).isoformat())
+            self.send(tasks[0])
+        elif self.path.startswith("/api/v1/admin/orders/"):
+            task = next((t for t in tasks if t["id"] == self.path.split("/")[-2]), None)
+            if not task or task["status"] not in ["pending", "in_progress"]:
+                self.send({"detail": "Task already terminal"}, 409)
+            elif self.path.endswith("/force-finalize"):
+                code = config["finalize_error"]
+                if code == -1:
+                    self.connection.close()
+                    return
+                if code:
+                    self.send({"detail": "Injected QA failure"}, code)
+                elif payload.get("operator_confirmed_stopped") is not True:
+                    self.send({"detail": "Operator confirmation required"}, 422)
+                else:
+                    # Deliberately retain stale progress to test frontend terminal guards.
+                    task.update(status="cancelled", result_note=payload["reason"], progress_state="wrong_slot", warning=True, expected_slot=3, changed_slots=[1,2])
+                    self.send(dict(ok=True, outcome="cancelled"))
+            elif self.path.endswith("/force-cancel"):
+                task.update(cancel_requested_at=now())
+                self.send(dict(ok=True, outcome="cancellation_requested"))
+            else:
+                self.send({}, 404)
+        elif self.path == "/api/v1/admin/login":
             self.send(dict(access_token="local-qa-only", token_type="bearer", expires_in=1800))
         elif self.path == "/api/v1/orders":
             self.send(add_task(payload), 201)

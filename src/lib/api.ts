@@ -103,6 +103,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...init,
       headers,
       cache: "no-store",
+      signal: init?.signal ?? AbortSignal.timeout(10000),
     });
   } catch (error) {
     throw new ApiError(error instanceof Error ? error.message : "Unable to reach the service", 0);
@@ -147,8 +148,8 @@ export function listOrders(adminToken: string, limit = 200): Promise<ApiTask[]> 
   });
 }
 
-export function getOrder(taskId: string): Promise<ApiTask> {
-  return request(`/api/v1/orders/${encodeURIComponent(taskId)}`);
+export function getOrder(taskId: string, signal?: AbortSignal): Promise<ApiTask> {
+  return request(`/api/v1/orders/${encodeURIComponent(taskId)}`, { signal });
 }
 
 export function createOrder(input: CreateOrderInput): Promise<ApiTask> {
@@ -170,5 +171,23 @@ export function forceCancelOrder(
     method: "POST",
     headers: { Authorization: `Bearer ${adminToken}` },
     body: JSON.stringify({ reason: "Cancelled from admin console" }),
+  });
+}
+
+export function forceFinalizeOrder(
+  taskId: string,
+  adminToken: string,
+  operatorConfirmedStopped: boolean,
+): Promise<{ ok: boolean; outcome: "cancelled" }> {
+  if (operatorConfirmedStopped !== true) {
+    return Promise.reject(new Error("Operator must visually confirm the robot has stopped"));
+  }
+  return request(`/api/v1/admin/orders/${encodeURIComponent(taskId)}/force-finalize`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify({
+      reason: "Operator confirmed robot stopped",
+      operator_confirmed_stopped: true,
+    }),
   });
 }
