@@ -10,6 +10,10 @@ export type VenueSnippet = {
   recordId?: string;
   provider?: string;
   datasetUrl?: string;
+  datasetId?: string;
+  datasetName?: string;
+  datasetProvider?: string;
+  resourceUrl?: string;
   downloadedAt?: string;
   recordUpdatedAt?: string;
 };

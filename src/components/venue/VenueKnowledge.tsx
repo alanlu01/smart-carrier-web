@@ -189,6 +189,7 @@ export function VenueKnowledge({
                     {t("資料來源與日期", "Source & dates")}
                   </summary>
                   <p lang="zh-Hant">{item.provider}</p>
+                  {item.datasetName && <p lang="zh-Hant">{item.datasetName}</p>}
                   <OfficialLink url={item.datasetUrl}>
                     {t("開放資料來源", "Open data source")}
                   </OfficialLink>

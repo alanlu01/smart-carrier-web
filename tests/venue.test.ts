@@ -64,7 +64,7 @@ test("required actions and pending results pause venue content without deciding 
 test("default venue dataset has unique brief, attributed facts and valid official event dates", () => {
   assert.equal(new Set(venue.snippets.map((item) => item.id)).size, venue.snippets.length);
   assert.equal(venue.snippets.filter((item) => item.kind === "artifact").length, 30);
-  assert.equal(venue.snippets.filter((item) => item.kind === "fact").length, 33);
+  assert.equal(venue.snippets.filter((item) => item.kind === "fact").length, 42);
   assert.equal(venue.rotationMs, 8000);
   for (const item of venue.snippets) {
     assert.equal(item.lines.length, 2);
@@ -91,7 +91,7 @@ test("default venue dataset has unique brief, attributed facts and valid officia
   );
 });
 
-test("all 63 summaries trace to selected official records and literal evidence", () => {
+test("all summaries trace to selected official records and literal evidence", () => {
   const sources = JSON.parse(
     readFileSync(new URL("../src/data/venue/sources.json", import.meta.url), "utf8"),
   );
@@ -114,13 +114,13 @@ test("all 63 summaries trace to selected official records and literal evidence",
   const tourismFacts = venue.snippets.filter(
     (item) => item.datasetUrl === "https://data.gov.tw/dataset/7777",
   );
-  assert.equal(tourismFacts.length, 3);
+  assert.equal(tourismFacts.length, 12);
   assert.ok(tourismFacts.every((item) => item.recordId === venue.profile?.attractionId));
 });
 
 test("knowledge search covers titles, summaries and details and keeps categories distinct", () => {
   assert.equal(filterVenueSnippets(venue.snippets, "artifact", "  ").length, 30);
-  assert.equal(filterVenueSnippets(venue.snippets, "fact", "").length, 33);
+  assert.equal(filterVenueSnippets(venue.snippets, "fact", "").length, 42);
   assert.equal(filterVenueSnippets(venue.snippets, "artifact", "不存在xyz").length, 0);
   assert.ok(
     filterVenueSnippets(venue.snippets, "artifact", "  白菜  ").some(
@@ -137,4 +137,45 @@ test("knowledge search covers titles, summaries and details and keeps categories
       (item) => item.kind === "artifact",
     ),
   );
+});
+
+test("platform provenance covers five museum datasets and keeps Tourism Agency attribution distinct", () => {
+  const registry = JSON.parse(
+    readFileSync(new URL("../src/data/venue/datasets.json", import.meta.url), "utf8"),
+  );
+  const sources = JSON.parse(
+    readFileSync(new URL("../src/data/venue/sources.json", import.meta.url), "utf8"),
+  );
+  const counts: Record<string, number> = {};
+  for (const source of sources.records) {
+    counts[source.datasetId] = (counts[source.datasetId] || 0) + 1;
+    const dataset = registry.find((item: { id: string }) => item.id === source.datasetId);
+    assert.ok(dataset, source.id);
+    assert.equal(source.datasetUrl, `https://data.gov.tw/dataset/${dataset.id}`);
+    assert.equal(source.datasetName, dataset.name);
+    assert.equal(source.resourceUrl, dataset.resourceUrl);
+    assert.equal(source.datasetProvider, dataset.provider);
+    assert.equal(source.license, dataset.license);
+  }
+  assert.deepEqual(counts, {
+    "169551": 9,
+    "169459": 10,
+    "169561": 5,
+    "169562": 5,
+    "169555": 1,
+    "7777": 1,
+  });
+  for (const item of venue.snippets) {
+    const dataset = registry.find((entry: { id: string }) => entry.id === item.datasetId);
+    assert.ok(dataset, item.id);
+    assert.equal(item.datasetUrl, dataset.url);
+    assert.equal(item.datasetProvider, dataset.provider);
+    assert.equal(item.datasetName, dataset.name);
+    assert.equal(item.resourceUrl, dataset.resourceUrl);
+    assert.ok(item.attribution.includes(dataset.license));
+    assert.equal(
+      item.datasetProvider === "交通部觀光署",
+      item.recordId === venue.profile?.attractionId,
+    );
+  }
 });

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "169551",
+    "name": "國立故宮博物院繪畫類文物",
+    "provider": "國立故宮博物院",
+    "url": "https://data.gov.tw/dataset/169551",
+    "resourceUrl": "https://odapi.npm.gov.tw/data/open/api/v1/digitalCollection/paintings.json",
+    "filename": "paintings.json",
+    "license": "政府資料開放授權條款第1版",
+    "metadataCheckedAt": "2026-10-03"
+  },
+  {
+    "id": "169459",
+    "name": "國立故宮博物院銅器類文物",
+    "provider": "國立故宮博物院",
+    "url": "https://data.gov.tw/dataset/169459",
+    "resourceUrl": "https://odapi.npm.gov.tw/data/open/api/v1/digitalCollection/bronzes.json",
+    "filename": "bronzes.json",
+    "license": "政府資料開放授權條款第1版",
+    "metadataCheckedAt": "2026-10-03"
+  },
+  {
+    "id": "169561",
+    "name": "國立故宮博物院玉器類文物",
+    "provider": "國立故宮博物院",
+    "url": "https://data.gov.tw/dataset/169561",
+    "resourceUrl": "https://odapi.npm.gov.tw/data/open/api/v1/digitalCollection/jades.json",
+    "filename": "jades.json",
+    "license": "政府資料開放授權條款第1版",
+    "metadataCheckedAt": "2026-10-03"
+  },
+  {
+    "id": "169562",
+    "name": "國立故宮博物院陶瓷器類文物",
+    "provider": "國立故宮博物院",
+    "url": "https://data.gov.tw/dataset/169562",
+    "resourceUrl": "https://odapi.npm.gov.tw/data/open/api/v1/digitalCollection/ceramics.json",
+    "filename": "ceramics.json",
+    "license": "政府資料開放授權條款第1版",
+    "metadataCheckedAt": "2026-10-03"
+  },
+  {
+    "id": "169555",
+    "name": "國立故宮博物院雜項類文物",
+    "provider": "國立故宮博物院",
+    "url": "https://data.gov.tw/dataset/169555",
+    "resourceUrl": "https://odapi.npm.gov.tw/data/open/api/v1/digitalCollection/miscellaneousObjects.json",
+    "filename": "miscellaneousObjects.json",
+    "license": "政府資料開放授權條款第1版",
+    "metadataCheckedAt": "2026-10-03"
+  },
+  {
+    "id": "7777",
+    "name": "景點－觀光資訊資料庫",
+    "provider": "交通部觀光署",
+    "url": "https://data.gov.tw/dataset/7777",
+    "resourceUrl": "https://media.taiwan.net.tw/XMLReleaseAll_public/v2.0/Zh_tw/Attraction-json.zip",
+    "filename": "AttractionList.json",
+    "license": "政府資料開放授權條款第1版",
+    "metadataCheckedAt": "2026-10-03"
+  }
+]

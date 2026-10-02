@@ -32,13 +32,41 @@ test("standalone knowledge: all content, official sources, mobile, English and n
       );
       await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     }
-    const count = tab === "文物介紹" ? 30 : 33;
+    const count = venue.snippets.filter(
+      (item: { kind: string }) => item.kind === (tab === "文物介紹" ? "artifact" : "fact"),
+    ).length;
     await expect(page.getByRole("status")).toContainText(`共 ${count} 項`);
     while (await page.getByRole("button", { name: "載入更多", exact: true }).count())
       await page.getByRole("button", { name: "載入更多", exact: true }).click();
     await expect(page.locator("article")).toHaveCount(count);
     const headings = await page.locator("article h2").allTextContents();
     expect(new Set(headings).size).toBe(count);
+    if (tab === "文物介紹") {
+      const meat = page
+        .locator("article")
+        .filter({ has: page.getByRole("heading", { name: /肉形石｜/ }) });
+      await meat.getByText("資料來源與日期", { exact: true }).click();
+      await expect(meat.getByText("國立故宮博物院雜項類文物", { exact: true })).toBeVisible();
+      await expect(meat.getByRole("link", { name: "開放資料來源", exact: true })).toHaveAttribute(
+        "href",
+        "https://data.gov.tw/dataset/169555",
+      );
+    } else {
+      await page.getByRole("searchbox", { name: "搜尋知識內容" }).fill("720°");
+      await expect(page.locator("article")).toHaveCount(1);
+      await expect(page.locator("article")).toContainText("用VR探索故宮");
+      await page.getByText("資料來源與日期", { exact: true }).click();
+      await expect(page.getByText("景點－觀光資訊資料庫", { exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "開放資料來源", exact: true })).toHaveAttribute(
+        "href",
+        "https://data.gov.tw/dataset/7777",
+      );
+      await page.screenshot({
+        animations: "disabled",
+        path: "test-results/venue-tourism-source.png",
+        fullPage: true,
+      });
+    }
     await page.getByRole("searchbox", { name: "搜尋知識內容" }).fill("不存在的文物xyz");
     await expect(page.locator("article")).toHaveCount(0);
     await expect(page.getByText("沒有符合的內容，請試試其他關鍵字。")).toBeVisible();
