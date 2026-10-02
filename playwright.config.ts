@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "tourism-ui.spec.ts",
+  testMatch: "venue-ui.spec.ts",
   workers: 1,
   reporter: "list",
   use: {

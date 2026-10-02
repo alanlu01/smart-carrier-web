@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { TourismExplorer } from "@/components/tourism/TourismExplorer";
+import { VenueKnowledge } from "@/components/venue/VenueKnowledge";
+import { activeVenue } from "@/data/venue";
 import { LanguageToggle } from "@/lib/i18n";
 
 export const Route = createFileRoute("/tourism")({ component: TourismPage });
@@ -16,7 +17,7 @@ function TourismPage() {
           <LanguageToggle />
         </div>
         <div className="rounded-3xl bg-white p-5 shadow-sm">
-          <TourismExplorer onBack={() => void navigate({ to: "/" })} />
+          <VenueKnowledge venue={activeVenue} onBack={() => void navigate({ to: "/" })} />
         </div>
       </div>
     </main>

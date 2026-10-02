@@ -7,6 +7,12 @@ const STORAGE_KEY = "smart-carrier-language";
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
+  ["智慧場域服務", "Smart venue services"],
+  ["場域知識庫", "Venue knowledge library"],
+  [
+    "知識庫暫停，請先依上方訂單提示完成操作或等待結果同步。",
+    "The knowledge library is paused. Follow the order instructions above or wait for synchronization.",
+  ],
   ["回到原服務", "Back to service"],
   [
     "旅遊探索暫停，請先依上方訂單提示完成操作或等待結果同步。",

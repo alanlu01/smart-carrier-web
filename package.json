@@ -12,7 +12,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
-    "test:tourism:ui": "playwright test"
+    "test:tourism:ui": "playwright test",
+    "test:venue:ui": "playwright test"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -89,15 +89,18 @@ send a request. The operator must visually verify the robot is stopped and check
 the confirmation box before submitting `force-finalize` with:
 
 ```json
-{"reason":"Operator confirmed robot stopped","operator_confirmed_stopped":true}
+{ "reason": "Operator confirmed robot stopped", "operator_confirmed_stopped": true }
 ```
 
 Offline status alone never authorizes finalization. A 401 ends the admin session;
 a 409 or connection failure displays an error, clears the checkbox, and refreshes
 the order without changing its status locally. Finalization never retries automatically.
 The robot-only reconciliation endpoint is not called by the web client.
-# 觀光探索擴充
 
-城市＋興趣偏好推薦、24 筆交通部觀光署資料集 7777 快照、本機收藏、安全地圖連結與三城知識探索徽章。獨立入口 `/#/tourism`，或由原 QR 顧客服務的「旅遊探索／景點推薦」進入。工單追蹤持續運作，重要操作／同步期間探索暫停。
+## 智慧場域服務與故宮知識庫（2026-10-03）
 
-資料來源、匯入重現、展示流程及範圍見 [docs/tourism.md](docs/tourism.md)；測試與發布紀錄見 [docs/tourism-release-20261002.md](docs/tourism-release-20261002.md)。
+預設國立故宮博物院北部院區；租借與歸還畫面下方提供八秒一組的小知識輪播，底部「近期展演／文物介紹／冷知識」可查閱全部內容與官方來源。知識庫入口 `/#/knowledge`，原 `/#/tourism` 轉為同一知識庫。租還工單的重要操作期間會暫停內容。
+
+資料與分類文案集中在 `src/data/venue/palace.json`；更換場域資訊的方法、來源、展示與測試步驟見 [docs/venue.md](docs/venue.md)。資訊內容設定與實體導航地圖、服務點配置分開管理。
+
+2026-10-02 的城市推薦、收藏與徽章已由這次場域知識庫取代；舊模組、資料與單元測試保留為歷史功能，詳見 [docs/tourism.md](docs/tourism.md) 與 [當時發布紀錄](docs/tourism-release-20261002.md)。

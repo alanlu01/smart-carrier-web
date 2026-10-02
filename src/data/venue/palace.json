@@ -1,0 +1,132 @@
+{
+  "id": "npm-north",
+  "name": "國立故宮博物院｜北部院區",
+  "shortName": "故宮",
+  "subtitle": "補電片刻，發現文物裡的小故事。",
+  "checkedAt": "2026-10-03",
+  "rotationMs": 8000,
+  "labels": {
+    "events": { "zh": "近期展演", "en": "What's on" },
+    "artifact": { "zh": "文物介紹", "en": "Collections" },
+    "fact": { "zh": "冷知識", "en": "Fun facts" },
+    "source": { "zh": "官方典藏介紹", "en": "Official collection record" }
+  },
+  "collectionNotice": {
+    "zh": "這裡收錄輪播中的全部內容，可隨時回看。文物介紹不代表當日正在展出。",
+    "en": "All rotation content is collected here. Collection descriptions do not confirm today's display status."
+  },
+  "homepageUrl": "https://www.npm.gov.tw/",
+  "exhibitionsUrl": "https://www.npm.gov.tw/Exhibition-Current.aspx?l=1&sno=03000060",
+  "activitiesUrl": "https://www.npm.gov.tw/Activity-Current.aspx?cat=06%2C02%2C04&l=1&sno=03000079&type=1",
+  "profile": {
+    "description": "故宮位於臺北外雙溪，院藏藝術文物涵蓋多個歷史時期，提供展覽與文化學習資源。",
+    "attractionId": "Attraction_379000000A_000019",
+    "datasetUrl": "https://data.gov.tw/dataset/7777",
+    "downloadedAt": "2026-10-02",
+    "recordUpdatedAt": "2026-05-20T11:55:06+08:00",
+    "license": "政府資料開放授權條款第1版"
+  },
+  "snippets": [
+    {
+      "id": "jade-cabbage",
+      "kind": "artifact",
+      "title": "翠玉白菜｜把玉石變成鮮蔬",
+      "lines": [
+        "工匠利用翠玉的綠色雕成菜葉，白色則化為菜莖。",
+        "仔細看葉尖，還有蟈蟈與蝗蟲藏在上面。"
+      ],
+      "detail": "這件清代玉器善用天然色澤與石材特徵，將菜葉、菜莖和昆蟲融入同一件作品。收藏介紹不代表當日展出，實際展示請查故宮官網。",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail?dep=U&id=3",
+      "attribution": "翠玉白菜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "evidence": ["深綠色", "白菜莖部", "蟈蟈和蝗蟲"]
+    },
+    {
+      "id": "meat-stone",
+      "kind": "artifact",
+      "title": "肉形石｜這塊東坡肉是石頭",
+      "lines": [
+        "肉形石由層層紋理的碧石加工而成，不是真的肉。",
+        "工匠利用天然層次，再加上染色，做出逼真的外觀。"
+      ],
+      "detail": "故宮典藏介紹將肉形石列為清代碧石類礦物作品。天然紋理配合工匠加工，讓冷硬的石頭呈現東坡肉般的視覺效果。",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/49961?dep=U&mode=full",
+      "attribution": "肉形石。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "evidence": ["碧石類礦物", "上層染成褐紅色"]
+    },
+    {
+      "id": "mao-cauldron",
+      "kind": "artifact",
+      "title": "毛公鼎｜故事藏在鼎裡",
+      "lines": [
+        "毛公鼎是西周晚期的青銅器，外形端正厚實。",
+        "最珍貴的線索藏在器內：官方介紹記載約五百字銘文。"
+      ],
+      "detail": "內壁銘文記錄周宣王對毛公的期待，為研究西周行政與制度提供史料。器身立在三隻蹄形足上，口沿有兩個立耳。",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1438?dep=U",
+      "attribution": "毛公鼎。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "evidence": ["器內有銘文五百字", "三蹄足", "兩個寬厚的立耳"]
+    },
+    {
+      "id": "cabbage-planter",
+      "kind": "fact",
+      "title": "冷知識｜白菜原本種在盆裡？",
+      "lines": ["翠玉白菜原先是宮殿陳設盆景的一部分。", "它曾以栽種的樣子，立在琺瑯盆景上。"],
+      "detail": "官方典藏資料說明，翠玉白菜最初是一件宮殿陳設盆景。從原來的陳設方式看文物，可以發現單看白菜造形之外的另一層故事。",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail?dep=U&id=3",
+      "attribution": "翠玉白菜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "evidence": ["宮殿陳設盆景", "立在琺瑯盆景上"]
+    },
+    {
+      "id": "stone-pores",
+      "kind": "fact",
+      "title": "冷知識｜石頭上的毛孔怎麼來？",
+      "lines": [
+        "肉形石表面細密的鑽點，營造了肉皮毛孔的效果。",
+        "這些加工也讓表面較容易染色，看起來更逼真。"
+      ],
+      "detail": "肉形石的表面經細密鑽點，既模擬毛孔，也使質地更容易染色。這是工藝巧思，不是石頭自然長出肉皮。",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/49961?dep=U&mode=full",
+      "attribution": "肉形石。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "evidence": ["表面細密鑽點", "易於染色"]
+    },
+    {
+      "id": "mao-feet",
+      "kind": "fact",
+      "title": "冷知識｜鼎也有腳和耳朵",
+      "lines": [
+        "毛公鼎的器身下有三隻蹄形足，上方有兩個立耳。",
+        "看文物時，不妨也觀察支撐與提握的造形。"
+      ],
+      "detail": "故宮資料描述毛公鼎的半球形器身、三蹄足與兩個立耳。除了讀銘文，觀察器物結構也是欣賞青銅器的一種方法。",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1438?dep=U",
+      "attribution": "毛公鼎。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "evidence": ["半球形的器身", "三蹄足", "兩個寬厚的立耳"]
+    }
+  ],
+  "events": [
+    {
+      "id": "calligraphy-2026",
+      "title": "真知灼見：美感原則與書法欣賞",
+      "startDate": "2026-09-25",
+      "endDate": "2026-12-27",
+      "location": "北部院區 第一展覽館 204、206",
+      "url": "https://www.npm.gov.tw/Exhibition-Content.aspx?sno=04014549&l=1"
+    },
+    {
+      "id": "large-masterpieces-2026",
+      "title": "養心：巨幅名作展",
+      "startDate": "2026-09-22",
+      "endDate": "2026-12-27",
+      "location": "北部院區 第一展覽館 202",
+      "url": "https://www.npm.gov.tw/News-Content.aspx?idstr=MDMwMDAwOTY%3D&l=1&sno=04014651&type=03000096"
+    },
+    {
+      "id": "treasures-1950",
+      "title": "匯流1950：新入藏文物風華",
+      "startDate": "2026-09-11",
+      "endDate": "2028-09-10",
+      "location": "北部院區 第一展覽館 304",
+      "url": "https://www.npm.gov.tw/Exhibition-Content.aspx?sno=04014553&l=1"
+    }
+  ]
+}

@@ -150,3 +150,21 @@
     color: var(--color-foreground);
   }
 }
+@keyframes venue-tip-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.venue-tip-enter {
+  animation: venue-tip-enter 300ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .venue-tip-enter {
+    animation: none;
+  }
+}
