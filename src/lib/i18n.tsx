@@ -7,6 +7,16 @@ const STORAGE_KEY = "smart-carrier-language";
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
+  ["回到原服務", "Back to service"],
+  [
+    "旅遊探索暫停，請先依上方訂單提示完成操作或等待結果同步。",
+    "Travel exploration is paused. Follow the order instructions above or wait for result synchronization.",
+  ],
+  ["旅遊探索／景點推薦", "Travel explorer / recommendations"],
+  [
+    "補電片刻，規劃台北、新北、台中下一站",
+    "Recharge and plan your next stop in Taipei, New Taipei or Taichung",
+  ],
   ["已人工確認車輛停止並強制結案", "Manually confirm the robot has stopped and finalize"],
   ["人工確認停止後強制結案", "Finalize after visually confirming the robot has stopped"],
   [
@@ -553,12 +563,20 @@ const LanguageContext = createContext<LanguageContextValue | null>(null);
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Language>(() => {
     if (typeof window === "undefined") return "zh-TW";
-    return window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "zh-TW";
+    try {
+      return window.localStorage.getItem(STORAGE_KEY) === "en" ? "en" : "zh-TW";
+    } catch {
+      return "zh-TW";
+    }
   });
   activeLanguage = language;
 
   useEffect(() => {
-    window.localStorage.setItem(STORAGE_KEY, language);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, language);
+    } catch {
+      /* Language switching still works when storage is unavailable. */
+    }
     document.documentElement.lang = language === "en" ? "en" : "zh-Hant";
     document.title =
       language === "en" ? "Smart Carrier — Smart Energy Delivery" : "Smart Carrier — 智慧能源配送";

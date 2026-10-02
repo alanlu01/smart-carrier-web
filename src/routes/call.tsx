@@ -17,6 +17,8 @@ import {
 import { deadlineSeconds, isTerminal, usableSlot, taskProgressLabel } from "@/lib/live-state";
 import { pollOrder } from "@/lib/order-polling";
 import { LanguageToggle, tr, useLanguage } from "@/lib/i18n";
+import { TourismExplorer } from "@/components/tourism/TourismExplorer";
+import { pauseTourismForTask } from "@/lib/tourism";
 import {
   advanceDemoTask,
   cancelDemoTask,
@@ -64,6 +66,7 @@ import {
 const searchSchema = z.object({
   location: z.string().optional(),
   demo: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
+  tourism: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
 });
 
 export const Route = createFileRoute("/call")({
@@ -264,7 +267,12 @@ const STAGES: { key: SimStage; label: string; hint: string }[] = [
 
 function CallPage() {
   useLanguage();
-  const { location: locCode, demo: demoSearch } = Route.useSearch();
+  const { location: locCode, demo: demoSearch, tourism } = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const openTourism = (open: boolean) =>
+    void navigate({
+      search: (previous) => ({ ...previous, tourism: open ? true : undefined }),
+    });
   const [loc, setLoc] = useState<Location | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
   const [rich, setRich] = useState<RichTask | null>(() => {
@@ -288,6 +296,7 @@ function CallPage() {
   const [robotStatus, setRobotStatus] = useState<ApiRobotStatus | null>(null);
   const [robotStatusUnavailable, setRobotStatusUnavailable] = useState(false);
   const [taskConnectionLost, setTaskConnectionLost] = useState(false);
+  const tourismPaused = pauseTourismForTask(rich?.db ?? null);
 
   useEffect(() => {
     if (demoMode) return;
@@ -653,6 +662,8 @@ function CallPage() {
                 setView("home");
               }}
             />
+          ) : tourism ? (
+            <TourismExplorer onBack={() => openTourism(false)} />
           ) : view === "home" ? (
             <HomeCards
               onOpen={setView}
@@ -726,6 +737,46 @@ function CallPage() {
             </>
           )}
         </div>
+        {(!tourism || rich) && (
+          <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-sm">
+            {tourism ? (
+              <>
+                {tourismPaused && (
+                  <p role="status" className="text-sm font-semibold text-amber-900">
+                    {tr("旅遊探索暫停，請先依上方訂單提示完成操作或等待結果同步。")}
+                  </p>
+                )}
+                <div hidden={tourismPaused}>
+                  <TourismExplorer onBack={() => openTourism(false)} />
+                </div>
+                {tourismPaused && (
+                  <button
+                    type="button"
+                    onClick={() => openTourism(false)}
+                    className="mt-3 min-h-11 text-sm text-primary"
+                  >
+                    {tr("回到原服務")}
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openTourism(true)}
+                className="flex min-h-16 w-full items-center gap-3 text-left"
+              >
+                <MapPin className="h-7 w-7 shrink-0 text-emerald-700" />
+                <span>
+                  <span className="block text-base font-bold">{tr("旅遊探索／景點推薦")}</span>
+                  <span className="block text-xs text-muted-foreground">
+                    {tr("補電片刻，規劃台北、新北、台中下一站")}
+                  </span>
+                </span>
+                <ChevronRight className="ml-auto h-5 w-5 shrink-0" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Sticky cart bar */}

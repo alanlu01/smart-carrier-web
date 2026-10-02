@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CallRouteImport } from './routes/call'
+import { Route as TourismRouteImport } from './routes/tourism'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -28,35 +29,44 @@ const CallRoute = CallRouteImport.update({
   path: '/call',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TourismRoute = TourismRouteImport.update({
+  id: '/tourism',
+  path: '/tourism',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/call': typeof CallRoute
+  '/tourism': typeof TourismRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/call': typeof CallRoute
+  '/tourism': typeof TourismRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/call': typeof CallRoute
+  '/tourism': typeof TourismRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/call'
+  fullPaths: '/' | '/admin' | '/call' | '/tourism'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/call'
-  id: '__root__' | '/' | '/admin' | '/call'
+  to: '/' | '/admin' | '/call' | '/tourism'
+  id: '__root__' | '/' | '/admin' | '/call' | '/tourism'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   CallRoute: typeof CallRoute
+  TourismRoute: typeof TourismRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -82,6 +92,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CallRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tourism': {
+      id: '/tourism'
+      path: '/tourism'
+      fullPath: '/tourism'
+      preLoaderRoute: typeof TourismRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -89,6 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   CallRoute: CallRoute,
+  TourismRoute: TourismRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

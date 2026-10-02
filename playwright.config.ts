@@ -1,0 +1,23 @@
+import { defineConfig } from "@playwright/test";
+
+export default defineConfig({
+  testDir: "./tests",
+  testMatch: "tourism-ui.spec.ts",
+  workers: 1,
+  reporter: "list",
+  use: {
+    baseURL: process.env.QA_BASE_URL || "http://127.0.0.1:5173",
+    viewport: { width: 375, height: 812 },
+    trace: "retain-on-failure",
+  },
+  webServer: process.env.QA_BASE_URL
+    ? undefined
+    : [
+        {
+          command: "node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5173 --strictPort",
+          port: 5173,
+          env: { VITE_API_BASE_URL: "http://127.0.0.1:8765" },
+        },
+        { command: `"${process.env.MOCK_PYTHON || "python"}" tests/mock_api.py`, port: 8765 },
+      ],
+});

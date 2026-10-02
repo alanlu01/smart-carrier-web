@@ -50,6 +50,12 @@ function Index() {
             {tr("專為商場、餐廳、飯店設計的無 GPS 室內呼叫系統。")}
           </p>
           <div className="mt-8 max-w-3xl">
+            <Link
+              to="/tourism"
+              className="mb-5 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-4 py-3 font-bold text-primary"
+            >
+              <MapPin className="h-5 w-5" /> {tr("旅遊探索／景點推薦")}
+            </Link>
             <div className="mb-3 text-sm font-semibold text-white/90">{tr("選擇使用模式")}</div>
             <div className="grid gap-4 md:grid-cols-2">
               <ModeCard
