@@ -91,6 +91,74 @@ for (const location of ["A1", "E1", "F1"]) {
   });
 }
 
+test("knowledge badges: wrong answer, retry, three cities, reload, cancel and confirm reset", async ({
+  page,
+}) => {
+  await page.goto("./#/tourism");
+  await page.getByRole("button", { name: "歷史文化", exact: true }).click();
+  await page.getByRole("button", { name: "收藏", exact: true }).first().click();
+  await page.getByRole("button", { name: "知識探索徽章", exact: true }).click();
+  await page.getByRole("button", { name: "臺灣黑熊", exact: true }).click();
+  await expect(page.getByText("再試一次，可展開官方介紹找線索。")).toBeVisible();
+  await expect(page.getByText("已獲知識徽章", { exact: true })).toHaveCount(0);
+  for (const answer of ["梅花鹿", "女王頭", "三座"])
+    await page.getByRole("button", { name: answer, exact: true }).click();
+  await expect(page.getByText("已獲知識徽章", { exact: true })).toHaveCount(3);
+  await expect(page.getByRole("heading", { name: "三城知識探索完成！" })).toBeVisible();
+  await page.screenshot({ path: "test-results/tourism-badges.png", fullPage: true });
+  await page.reload();
+  await page.getByRole("button", { name: "知識探索徽章", exact: true }).click();
+  await expect(page.getByText("已獲知識徽章", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "重置知識徽章", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "保留徽章", exact: true }).click();
+  await expect(page.getByText("已獲知識徽章", { exact: true })).toHaveCount(3);
+  await page.getByRole("button", { name: "重置知識徽章", exact: true }).click();
+  await page.getByRole("button", { name: "確認重置", exact: true }).click();
+  await expect(page.getByText("已獲知識徽章", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "收藏清單 (1)" }).click();
+  await expect(page.locator("article")).toHaveCount(1);
+});
+
+test("desktop explorer supports resetting interests and returning to home", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto("./#/tourism");
+  await page.getByRole("button", { name: "自然景觀", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(3);
+  await page.screenshot({ path: "test-results/tourism-desktop.png" });
+  await page.getByRole("button", { name: "重選偏好", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(0);
+  await page.getByRole("button", { name: "回到原服務", exact: true }).click();
+  await expect(page.getByRole("heading", { name: /掃碼即刻/ })).toBeVisible();
+});
+
+test("Demo rental/return views remain available and exploration preserves the shopping cart", async ({
+  page,
+}) => {
+  const writes: string[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "GET") writes.push(request.url());
+  });
+  await page.goto("./#/call?location=A1&demo=true");
+  await page.getByRole("button", { name: /租借行動電源/ }).click();
+  await expect(page.getByRole("heading", { name: "租借行動電源", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "選擇租借方案", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "選擇租借方案", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "返回首頁", exact: true }).click();
+  await page.getByRole("button", { name: /歸還行動電源/ }).click();
+  await expect(page.getByRole("heading", { name: "歸還行動電源", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "呼叫機器人前來收回", exact: true })).toBeEnabled();
+  await page.getByRole("button", { name: "返回首頁", exact: true }).click();
+  await page.getByRole("button", { name: /飲料與零食/ }).click();
+  await page.getByRole("button", { name: "加入購物車", exact: true }).first().click();
+  await expect(page.getByRole("button", { name: "前往結帳", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /旅遊探索／景點推薦/ }).click();
+  await expect(page.getByRole("button", { name: "前往結帳", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "回到原服務", exact: true }).click();
+  await expect(page.getByRole("button", { name: "前往結帳", exact: true })).toBeVisible();
+  expect(writes).toEqual([]);
+});
+
 test("mock live order polls during exploration, pauses for actions/sync, survives outage and reload", async ({
   page,
   request,

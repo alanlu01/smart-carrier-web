@@ -98,6 +98,6 @@ the order without changing its status locally. Finalization never retries automa
 The robot-only reconciliation endpoint is not called by the web client.
 # 觀光探索擴充
 
-城市＋興趣偏好推薦、24 筆交通部觀光署資料集 7777 快照、本機收藏與安全地圖連結。獨立入口 `/#/tourism`，或由原 QR 顧客服務的「旅遊探索／景點推薦」進入。工單追蹤持續運作，重要操作／同步期間探索暫停。
+城市＋興趣偏好推薦、24 筆交通部觀光署資料集 7777 快照、本機收藏、安全地圖連結與三城知識探索徽章。獨立入口 `/#/tourism`，或由原 QR 顧客服務的「旅遊探索／景點推薦」進入。工單追蹤持續運作，重要操作／同步期間探索暫停。
 
 資料來源、匯入重現、展示流程及範圍見 [docs/tourism.md](docs/tourism.md)；測試與發布紀錄見 [docs/tourism-release-20261002.md](docs/tourism-release-20261002.md)。

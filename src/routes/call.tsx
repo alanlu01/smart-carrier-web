@@ -780,7 +780,7 @@ function CallPage() {
       </div>
 
       {/* Sticky cart bar */}
-      {loc && !rich && view === "shop" && cartCount > 0 && (
+      {loc && !rich && !tourism && view === "shop" && cartCount > 0 && (
         <CartBar
           count={cartCount}
           total={cartTotal}

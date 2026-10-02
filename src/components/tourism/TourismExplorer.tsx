@@ -22,6 +22,7 @@ import {
 } from "@/lib/tourism";
 import { emptySaved, readTourism, toggleFavorite, writeTourism } from "@/lib/tourism-storage";
 import { useLanguage } from "@/lib/i18n";
+import { TourismQuiz } from "./TourismQuiz";
 
 const icons = { culture: Landmark, nature: Leaf, leisure: Sparkles };
 const labels = {
@@ -42,7 +43,7 @@ export function TourismExplorer({ onBack }: { onBack: () => void }) {
   const t = (zh: string, english: string) => (en ? english : zh);
   const [city, setCity] = useState<City>("臺北市");
   const [interest, setInterest] = useState<Interest | null>(null);
-  const [tab, setTab] = useState<"explore" | "favorites">("explore");
+  const [tab, setTab] = useState<"explore" | "favorites" | "badges">("explore");
   const [initial] = useState(() => {
     try {
       return readTourism(
@@ -59,7 +60,7 @@ export function TourismExplorer({ onBack }: { onBack: () => void }) {
   const results =
     tab === "favorites"
       ? attractions.filter((item) => saved.favorites.includes(item.id))
-      : interest
+      : tab === "explore" && interest
         ? recommend(attractions, city, interest)
         : [];
 
@@ -125,6 +126,15 @@ export function TourismExplorer({ onBack }: { onBack: () => void }) {
           {t("收藏清單", "Favorites")} ({saved.favorites.length})
         </button>
       </div>
+      <button
+        type="button"
+        aria-pressed={tab === "badges"}
+        onClick={() => setTab("badges")}
+        className={`mt-2 min-h-11 w-full rounded-xl border border-emerald-200 px-3 text-sm font-bold ${tab === "badges" ? "bg-emerald-700 text-white" : "bg-emerald-50 text-emerald-800"}`}
+      >
+        {t("知識探索徽章", "Knowledge exploration badges")}
+      </button>
+      {tab === "badges" && <TourismQuiz />}
       {warning && (
         <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-xs text-amber-900">
           {t(
