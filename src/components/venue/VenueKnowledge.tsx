@@ -2,7 +2,13 @@ import { useState } from "react";
 import { ArrowLeft, BookOpen, ExternalLink, CalendarDays } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { safeExternalUrl } from "@/lib/tourism";
-import { currentEvents, upcomingEvents, taipeiDate, type VenueContent } from "@/lib/venue-content";
+import {
+  currentEvents,
+  upcomingEvents,
+  taipeiDate,
+  filterVenueSnippets,
+  type VenueContent,
+} from "@/lib/venue-content";
 
 function OfficialLink({ url, children }: { url: string; children: React.ReactNode }) {
   const safe = safeExternalUrl(url);
@@ -32,9 +38,12 @@ export function VenueKnowledge({
   const en = language === "en";
   const t = (zh: string, english: string) => (en ? english : zh);
   const [tab, setTab] = useState<"events" | "artifact" | "fact">(initialTab);
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(6);
   const [today] = useState(taipeiDate);
   const current = currentEvents(venue.events, today);
   const upcoming = upcomingEvents(venue.events, today);
+  const matches = tab === "events" ? [] : filterVenueSnippets(venue.snippets, tab, query);
   return (
     <section aria-label={t("場域知識庫", "Venue knowledge library")}>
       <button
@@ -66,7 +75,11 @@ export function VenueKnowledge({
             key={value}
             type="button"
             aria-pressed={tab === value}
-            onClick={() => setTab(value)}
+            onClick={() => {
+              setTab(value);
+              setQuery("");
+              setLimit(6);
+            }}
             className={`min-h-12 rounded-xl px-2 text-sm font-bold ${tab === value ? "bg-emerald-700 text-white" : "bg-secondary"}`}
           >
             {t(venue.labels[value].zh, venue.labels[value].en)}
@@ -91,12 +104,12 @@ export function VenueKnowledge({
               ". This is a snapshot. Check official pages for changes and registration.",
             )}
           </p>
-          <h2 className="mt-5 font-bold">{t("當期展覽", "Current exhibitions")}</h2>
+          <h2 className="mt-5 font-bold">{t("當期與近期展演", "Current & upcoming events")}</h2>
           {current.length === 0 && (
             <p className="mt-2 text-sm text-muted-foreground">
               {t(
-                "目前快照沒有仍在展期的展覽，請查官方當期資訊。",
-                "No current exhibitions in this snapshot. Check the official listings.",
+                "目前快照沒有正在進行的展演，請查官方當期資訊。",
+                "No current events in this snapshot. Check the official listings.",
               )}
             </p>
           )}
@@ -105,8 +118,11 @@ export function VenueKnowledge({
               <p className="flex items-center gap-1 text-xs text-emerald-700">
                 <CalendarDays className="h-4 w-4" />
                 {event.startDate > today
-                  ? t("即將展出", "Upcoming")
+                  ? t("即將登場", "Upcoming")
                   : t("展期內", "Within listed dates")}
+                {event.kind === "activity"
+                  ? t(" · 活動", " · Activity")
+                  : t(" · 展覽", " · Exhibition")}
               </p>
               <h3 className="mt-2 font-bold" lang="zh-Hant">
                 {event.title}
@@ -117,7 +133,7 @@ export function VenueKnowledge({
               <p className="mt-1 text-xs text-muted-foreground" lang="zh-Hant">
                 {event.location}
               </p>
-              <OfficialLink url={event.url}>{t("了解展覽", "Exhibition details")}</OfficialLink>
+              <OfficialLink url={event.url}>{t("了解展演", "Event details")}</OfficialLink>
             </article>
           ))}
         </div>
@@ -126,30 +142,79 @@ export function VenueKnowledge({
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t(venue.collectionNotice.zh, venue.collectionNotice.en)}
           </p>
-          {venue.snippets
-            .filter((item) => item.kind === tab)
-            .map((item) => (
-              <article key={item.id} className="rounded-2xl border border-border p-4">
-                <h2 className="font-bold" lang="zh-Hant">
-                  {item.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed" lang="zh-Hant">
-                  {item.lines.join(" ")}
-                </p>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground" lang="zh-Hant">
-                  {item.detail}
-                </p>
-                <OfficialLink url={item.sourceUrl}>
-                  {t(venue.labels.source.zh, venue.labels.source.en)}
-                </OfficialLink>
-                <p
-                  className="mt-2 text-[10px] leading-relaxed text-muted-foreground"
-                  lang="zh-Hant"
-                >
-                  {item.attribution}
-                </p>
-              </article>
-            ))}
+          <label className="block text-sm font-semibold">
+            {t("搜尋知識內容", "Search knowledge")}
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setLimit(6);
+              }}
+              placeholder={t("輸入文物名稱或關鍵字", "Name or keyword")}
+              className="mt-2 block min-h-11 w-full rounded-xl border border-border bg-white px-3 font-normal"
+            />
+          </label>
+          <p role="status" className="text-xs text-muted-foreground">
+            {t(
+              `共 ${matches.length} 項，顯示 ${Math.min(limit, matches.length)} 項`,
+              `${matches.length} items, showing ${Math.min(limit, matches.length)}`,
+            )}
+          </p>
+          {matches.length === 0 && (
+            <p className="text-sm">
+              {t("沒有符合的內容，請試試其他關鍵字。", "No matches. Try another keyword.")}
+            </p>
+          )}
+          {matches.slice(0, limit).map((item) => (
+            <article key={item.id} className="rounded-2xl border border-border p-4">
+              <h2 className="font-bold" lang="zh-Hant">
+                {item.title}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed" lang="zh-Hant">
+                {item.lines.join(" ")}
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground" lang="zh-Hant">
+                {item.detail}
+              </p>
+              <OfficialLink url={item.sourceUrl}>
+                {t(venue.labels.source.zh, venue.labels.source.en)}
+              </OfficialLink>
+              <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground" lang="zh-Hant">
+                {item.attribution}
+              </p>
+              {item.datasetUrl && (
+                <details className="mt-2 text-xs text-muted-foreground">
+                  <summary className="cursor-pointer py-2">
+                    {t("資料來源與日期", "Source & dates")}
+                  </summary>
+                  <p lang="zh-Hant">{item.provider}</p>
+                  <OfficialLink url={item.datasetUrl}>
+                    {t("開放資料來源", "Open data source")}
+                  </OfficialLink>
+                  <p>
+                    {t("下載日期：", "Downloaded: ")}
+                    {item.downloadedAt}
+                  </p>
+                  {item.recordUpdatedAt && (
+                    <p>
+                      {t("官方紀錄更新：", "Record updated: ")}
+                      {item.recordUpdatedAt.slice(0, 10)}
+                    </p>
+                  )}
+                </details>
+              )}
+            </article>
+          ))}
+          {limit < matches.length && (
+            <button
+              type="button"
+              onClick={() => setLimit((value) => value + 6)}
+              className="min-h-12 w-full rounded-xl bg-emerald-50 font-semibold text-emerald-800"
+            >
+              {t("載入更多", "Load more")}
+            </button>
+          )}
         </div>
       )}
       <footer className="mt-6 border-t border-border pt-4 text-xs leading-relaxed text-muted-foreground">

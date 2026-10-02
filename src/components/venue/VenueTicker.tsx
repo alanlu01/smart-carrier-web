@@ -1,16 +1,14 @@
 import { useEffect, useState } from "react";
-import { BookOpen, Pause, Play, ChevronRight } from "lucide-react";
+import { BookOpen, Pause, Play } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 import { shuffledIds, type VenueContent } from "@/lib/venue-content";
 
 export function VenueTicker({
   venue,
   priorityPaused,
-  onOpenKnowledge,
 }: {
   venue: VenueContent;
   priorityPaused: boolean;
-  onOpenKnowledge: () => void;
 }) {
   const { language } = useLanguage();
   const t = (zh: string, en: string) => (language === "en" ? en : zh);
@@ -54,7 +52,7 @@ export function VenueTicker({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex items-center gap-1 text-xs font-bold text-emerald-800">
           <BookOpen className="h-4 w-4" />
-          <span lang="zh-Hant">{venue.shortName}</span> · {t("補電小知識", "Recharge & discover")}
+          <span lang="zh-Hant">{venue.shortName}</span> · {t("場域小知識", "Venue discoveries")}
         </p>
         <div className="flex gap-2">
           <button
@@ -97,22 +95,13 @@ export function VenueTicker({
           {current.lines.join(" ")}
         </p>
       </div>
-      {priorityPaused ? (
+      {priorityPaused && (
         <p className="mt-2 text-[11px] text-amber-900">
           {t(
-            "請先依上方取還／訂單提示操作，知識輪播已暫停。",
+            "請先依上方任務提示操作，知識輪播已暫停。",
             "Follow the order instructions above. The facts rotation is paused.",
           )}
         </p>
-      ) : (
-        <button
-          type="button"
-          onClick={onOpenKnowledge}
-          className="mt-2 inline-flex min-h-11 items-center gap-1 text-xs font-semibold text-primary"
-        >
-          {t("到知識庫看更多", "More in the knowledge library")}
-          <ChevronRight className="h-3 w-3" />
-        </button>
       )}
     </section>
   );

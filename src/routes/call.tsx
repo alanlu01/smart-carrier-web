@@ -80,7 +80,7 @@ export const Route = createFileRoute("/call")({
   head: () => ({
     meta: [
       { title: "FlowCharge — 智慧場域服務" },
-      { name: "description", content: "租借行動電源、購買飲料零食、商場導航與 AI 客服。" },
+      { name: "description", content: "租借行動電源、購買飲料零食、場域導航與 AI 客服。" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -315,8 +315,10 @@ function CallPage() {
   const [taskConnectionLost, setTaskConnectionLost] = useState(false);
   const knowledgePaused = pauseVenueContent(rich?.db ?? null);
   const showVenueTicker =
-    !knowledgeOpen &&
-    (rich ? ["powerbank", "return"].includes(rich.kind) : ["powerbank", "return"].includes(view));
+    (!knowledgeOpen || Boolean(rich)) &&
+    (rich
+      ? ["powerbank", "return", "nav", "callbot"].includes(rich.kind)
+      : ["powerbank", "return", "nav", "callbot"].includes(view));
 
   useEffect(() => {
     if (demoMode) return;
@@ -763,45 +765,14 @@ function CallPage() {
           )}
         </div>
         {showVenueTicker && (
-          <VenueTicker
-            venue={activeVenue}
-            priorityPaused={knowledgePaused}
-            onOpenKnowledge={() => openKnowledge(true, "artifact")}
-          />
+          <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />
         )}
-        {(!knowledgeOpen || rich) && (
+        {!rich && !knowledgeOpen && view === "home" && (
           <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-sm">
-            {knowledgeOpen ? (
-              <>
-                {knowledgePaused && (
-                  <p role="status" className="text-sm font-semibold text-amber-900">
-                    {tr("知識庫暫停，請先依上方訂單提示完成操作或等待結果同步。")}
-                  </p>
-                )}
-                <div hidden={knowledgePaused}>
-                  <VenueKnowledge
-                    key={topic}
-                    venue={activeVenue}
-                    initialTab={topic}
-                    onBack={() => openKnowledge(false)}
-                  />
-                </div>
-                {knowledgePaused && (
-                  <button
-                    type="button"
-                    onClick={() => openKnowledge(false)}
-                    className="mt-3 min-h-11 text-sm text-primary"
-                  >
-                    {tr("回到原服務")}
-                  </button>
-                )}
-              </>
-            ) : (
-              <VenueKnowledgeEntry
-                venue={activeVenue}
-                onOpen={(selected) => openKnowledge(true, selected)}
-              />
-            )}
+            <VenueKnowledgeEntry
+              venue={activeVenue}
+              onOpen={(selected) => openKnowledge(true, selected)}
+            />
           </div>
         )}
       </div>
@@ -854,7 +825,7 @@ function HomeCards({
         {tr("您好，需要什麼服務？")}
       </h1>
       <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-        {tr("FlowCharge 可以協助您租借行動電源、購買飲料與零食、查詢商場路線，以及回答各種問題。")}
+        {tr("FlowCharge 可以協助您租借行動電源、購買飲料與零食、查詢場域路線，以及回答各種問題。")}
       </p>
 
       <button
@@ -901,7 +872,7 @@ function HomeCards({
         <FeatureCard
           onClick={() => onOpen("nav")}
           icon={Navigation}
-          title="商場導航"
+          title="場域導航"
           desc="尋找店家與設施"
           tint="hsl(150 70% 42%)"
         />
@@ -1662,7 +1633,7 @@ function CallBotPanel({
   busy: boolean;
   onCall: (purpose: string, note: string) => void;
 }) {
-  const purposes = ["租借行動電源", "購買飲料或零食", "商場帶路", "AI 客服無法解決", "其他服務"];
+  const purposes = ["租借行動電源", "購買飲料或零食", "場域帶路", "AI 客服無法解決", "其他服務"];
   const [purpose, setPurpose] = useState(purposes[0]);
   const [note, setNote] = useState("");
   const [confirm, setConfirm] = useState(false);
@@ -1873,13 +1844,13 @@ function fakeReply(q: string, availableCount: number): { text: string; suggestSt
   if (/(關門|營業|幾點|open|close|hours)/i.test(q))
     return { text: tr("商場營業時間為每日 11:00 – 22:00，週末延長至 22:30。") };
   if (/(廁所|洗手間|toilet)/i.test(q))
-    return { text: tr("廁所位於各樓層電梯旁與服務台附近。使用「商場導航」我讓機器人帶您過去。") };
+    return { text: tr("廁所位於各樓層電梯旁與服務台附近。使用「場域導航」我讓機器人帶您過去。") };
   if (/(停車|parking)/i.test(q))
     return { text: tr("地下 B1~B3 為停車場，前 30 分鐘免費，消費滿 NT$500 可折抵 1 小時。") };
   if (/(活動|優惠|折扣|event|sale|discount)/i.test(q))
     return { text: tr("本週美食街 85 折、指定品牌買一送一，詳情請至服務台。") };
   if (/(餐廳|吃|美食|restaurant|food)/i.test(q))
-    return { text: tr("3F 為美食街，1F 有咖啡與輕食，可用「商場導航」查詢。") };
+    return { text: tr("3F 為美食街，1F 有咖啡與輕食，可用「場域導航」查詢。") };
   if (/(hi|hello|你好|哈囉)/i.test(q))
     return { text: tr("您好！請問需要租借行動電源、購買商品，還是需要導航呢？") };
   return {
@@ -2021,7 +1992,7 @@ function TaskTracker({
     powerbank: "行動電源租借",
     return: "歸還行動電源",
     shop: "商品訂單",
-    nav: "商場導航",
+    nav: "場域導航",
     callbot: "呼叫機器人",
   }[rich.kind];
 

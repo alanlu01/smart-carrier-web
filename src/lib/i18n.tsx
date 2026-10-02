@@ -246,8 +246,8 @@ const EN = new Map<string, string>([
   ["開啟 AI 客服對話", "Open AI assistant"],
   ["您好，需要什麼服務？", "Hello! How can we help?"],
   [
-    "FlowCharge 可以協助您租借行動電源、購買飲料與零食、查詢商場路線，以及回答各種問題。",
-    "FlowCharge can deliver power banks, drinks, and snacks, guide you through the mall, and answer questions.",
+    "FlowCharge 可以協助您租借行動電源、購買飲料與零食、查詢場域路線，以及回答各種問題。",
+    "FlowCharge can deliver power banks, drinks, and snacks, guide you through the venue, and answer questions.",
   ],
   ["最推薦", "Recommended"],
   ["租借行動電源", "Rent a power bank"],
@@ -258,7 +258,7 @@ const EN = new Map<string, string>([
   ["掃碼快速歸還", "Scan for a quick return"],
   ["飲料與零食", "Drinks & snacks"],
   ["機器人配送 Demo", "Robot delivery demo"],
-  ["商場導航", "Mall navigation"],
+  ["場域導航", "Venue navigation"],
   ["尋找店家與設施", "Find stores and facilities"],
   ["AI 智慧客服", "AI assistant"],
   ["即時解答疑問", "Get instant answers"],
@@ -348,7 +348,7 @@ const EN = new Map<string, string>([
   ["停車場怎麼走？", "How do I get to the parking lot?"],
   [
     "您好！我是 FlowCharge AI 客服，可以協助您了解行動電源租借、商品購買、賣場位置等問題，請問有什麼可以幫您？",
-    "Hello! I’m the FlowCharge AI assistant. I can help with power bank rentals, product orders, and mall directions. How can I help?",
+    "Hello! I’m the FlowCharge AI assistant. I can help with power bank rentals, product orders, and venue directions. How can I help?",
   ],
   [
     "目前有 {{count}} 顆行動電源可租借，方案從 NT$20/小時到 NT$100/日。請到「租借行動電源」選擇即可。",
@@ -371,8 +371,8 @@ const EN = new Map<string, string>([
     "The mall is open daily from 11:00 to 22:00, and until 22:30 on weekends.",
   ],
   [
-    "廁所位於各樓層電梯旁與服務台附近。使用「商場導航」我讓機器人帶您過去。",
-    "Restrooms are near the elevators and information desks on each floor. Use Mall navigation and the robot can guide you.",
+    "廁所位於各樓層電梯旁與服務台附近。使用「場域導航」我讓機器人帶您過去。",
+    "Restrooms are near the elevators and information desks on each floor. Use Venue navigation and the robot can guide you.",
   ],
   [
     "地下 B1~B3 為停車場，前 30 分鐘免費，消費滿 NT$500 可折抵 1 小時。",
@@ -383,8 +383,8 @@ const EN = new Map<string, string>([
     "This week the food court is 15% off, with buy-one-get-one offers at selected brands. Ask the information desk for details.",
   ],
   [
-    "3F 為美食街，1F 有咖啡與輕食，可用「商場導航」查詢。",
-    "The food court is on 3F, while coffee and light meals are on 1F. Use Mall navigation to explore.",
+    "3F 為美食街，1F 有咖啡與輕食，可用「場域導航」查詢。",
+    "The food court is on 3F, while coffee and light meals are on 1F. Use Venue navigation to explore.",
   ],
   [
     "您好！請問需要租借行動電源、購買商品，還是需要導航呢？",
@@ -473,7 +473,7 @@ const EN = new Map<string, string>([
   ["一卡通", "iPASS"],
   ["租借行動電源", "Rent a power bank"],
   ["購買飲料或零食", "Buy drinks or snacks"],
-  ["商場帶路", "Mall guidance"],
+  ["場域帶路", "Venue guidance"],
   ["AI 客服無法解決", "AI could not resolve my question"],
   ["其他服務", "Other service"],
   ["行動電源租借", "Power bank rental"],

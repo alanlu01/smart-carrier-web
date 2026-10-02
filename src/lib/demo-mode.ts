@@ -397,7 +397,7 @@ export function kindLabel(kind: DemoTaskKind) {
     powerbank: "行動電源租借",
     return: "行動電源歸還",
     shop: "商品配送",
-    nav: "商場導航",
+    nav: "場域導航",
     callbot: "服務呼叫",
   }[kind];
 }

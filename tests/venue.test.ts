@@ -7,6 +7,7 @@ import {
   currentEvents,
   upcomingEvents,
   pauseVenueContent,
+  filterVenueSnippets,
   type VenueContent,
 } from "../src/lib/venue-content.ts";
 
@@ -62,14 +63,20 @@ test("required actions and pending results pause venue content without deciding 
 
 test("default venue dataset has unique brief, attributed facts and valid official event dates", () => {
   assert.equal(new Set(venue.snippets.map((item) => item.id)).size, venue.snippets.length);
-  assert.equal(venue.snippets.filter((item) => item.kind === "artifact").length, 3);
-  assert.equal(venue.snippets.filter((item) => item.kind === "fact").length, 3);
+  assert.equal(venue.snippets.filter((item) => item.kind === "artifact").length, 30);
+  assert.equal(venue.snippets.filter((item) => item.kind === "fact").length, 33);
   assert.equal(venue.rotationMs, 8000);
   for (const item of venue.snippets) {
     assert.equal(item.lines.length, 2);
     assert.ok(item.lines.every((line) => line.length < 45));
-    assert.equal(new URL(item.sourceUrl).hostname, "digitalarchive.npm.gov.tw");
-    assert.ok(item.attribution.includes("CC BY 4.0"));
+    assert.ok(
+      ["digitalarchive.npm.gov.tw", "media.taiwan.net.tw"].includes(
+        new URL(item.sourceUrl).hostname,
+      ),
+    );
+    assert.ok(
+      item.attribution.includes("CC BY 4.0") || item.attribution.includes("政府資料開放授權條款"),
+    );
     assert.ok(item.evidence.length > 0);
   }
   for (const event of venue.events) {
@@ -81,5 +88,53 @@ test("default venue dataset has unique brief, attributed facts and valid officia
   );
   assert.ok(
     snapshot.attractions.some((item: { id: string }) => item.id === venue.profile?.attractionId),
+  );
+});
+
+test("all 63 summaries trace to selected official records and literal evidence", () => {
+  const sources = JSON.parse(
+    readFileSync(new URL("../src/data/venue/sources.json", import.meta.url), "utf8"),
+  );
+  const records = new Map<string, { description: string; url: string; provider: string }>(
+    sources.records.map((record: { id: string }) => [record.id, record]),
+  );
+  const artifacts = venue.snippets.filter((item) => item.kind === "artifact");
+  assert.equal(new Set(artifacts.map((item) => item.recordId)).size, 30);
+  assert.equal(new Set(venue.snippets.map((item) => item.title)).size, venue.snippets.length);
+  for (const item of venue.snippets) {
+    const record = records.get(item.recordId!);
+    assert.ok(record, item.id);
+    assert.equal(record.url, item.sourceUrl);
+    assert.equal(record.provider, item.provider);
+    assert.ok(
+      item.evidence.every((term) => record.description.includes(term)),
+      item.id,
+    );
+  }
+  const tourismFacts = venue.snippets.filter(
+    (item) => item.datasetUrl === "https://data.gov.tw/dataset/7777",
+  );
+  assert.equal(tourismFacts.length, 3);
+  assert.ok(tourismFacts.every((item) => item.recordId === venue.profile?.attractionId));
+});
+
+test("knowledge search covers titles, summaries and details and keeps categories distinct", () => {
+  assert.equal(filterVenueSnippets(venue.snippets, "artifact", "  ").length, 30);
+  assert.equal(filterVenueSnippets(venue.snippets, "fact", "").length, 33);
+  assert.equal(filterVenueSnippets(venue.snippets, "artifact", "不存在xyz").length, 0);
+  assert.ok(
+    filterVenueSnippets(venue.snippets, "artifact", "  白菜  ").some(
+      (item) => item.id === "jade-cabbage",
+    ),
+  );
+  assert.ok(
+    filterVenueSnippets(venue.snippets, "fact", "酸菜白肉鍋").some(
+      (item) => item.id === "tourism-hotpot",
+    ),
+  );
+  assert.ok(
+    filterVenueSnippets(venue.snippets, "artifact", "蟈蟈").every(
+      (item) => item.kind === "artifact",
+    ),
   );
 });

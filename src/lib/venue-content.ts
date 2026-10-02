@@ -7,6 +7,11 @@ export type VenueSnippet = {
   sourceUrl: string;
   attribution: string;
   evidence: string[];
+  recordId?: string;
+  provider?: string;
+  datasetUrl?: string;
+  downloadedAt?: string;
+  recordUpdatedAt?: string;
 };
 export type VenueEvent = {
   id: string;
@@ -15,6 +20,7 @@ export type VenueEvent = {
   endDate: string;
   location: string;
   url: string;
+  kind?: "exhibition" | "activity";
 };
 export type VenueContent = {
   id: string;
@@ -68,6 +74,19 @@ export function currentEvents(events: VenueEvent[], date: string): VenueEvent[] 
 }
 export function upcomingEvents(events: VenueEvent[], date: string): VenueEvent[] {
   return events.filter((event) => event.startDate > date);
+}
+export function filterVenueSnippets(
+  items: VenueSnippet[],
+  kind: "artifact" | "fact",
+  query: string,
+): VenueSnippet[] {
+  const keyword = query.trim().toLocaleLowerCase();
+  return items.filter(
+    (item) =>
+      item.kind === kind &&
+      (!keyword ||
+        [item.title, ...item.lines, item.detail].join(" ").toLocaleLowerCase().includes(keyword)),
+  );
 }
 export function pauseVenueContent(
   task: {

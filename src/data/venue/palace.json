@@ -6,10 +6,22 @@
   "checkedAt": "2026-10-03",
   "rotationMs": 8000,
   "labels": {
-    "events": { "zh": "近期展演", "en": "What's on" },
-    "artifact": { "zh": "文物介紹", "en": "Collections" },
-    "fact": { "zh": "冷知識", "en": "Fun facts" },
-    "source": { "zh": "官方典藏介紹", "en": "Official collection record" }
+    "events": {
+      "zh": "近期展演",
+      "en": "What's on"
+    },
+    "artifact": {
+      "zh": "文物介紹",
+      "en": "Collections"
+    },
+    "fact": {
+      "zh": "冷知識",
+      "en": "Fun facts"
+    },
+    "source": {
+      "zh": "官方資料介紹",
+      "en": "Official source record"
+    }
   },
   "collectionNotice": {
     "zh": "這裡收錄輪播中的全部內容，可隨時回看。文物介紹不代表當日正在展出。",
@@ -28,53 +40,21 @@
   },
   "snippets": [
     {
-      "id": "jade-cabbage",
-      "kind": "artifact",
-      "title": "翠玉白菜｜把玉石變成鮮蔬",
+      "id": "mao-feet",
+      "kind": "fact",
+      "title": "冷知識｜鼎也有腳和耳朵",
       "lines": [
-        "工匠利用翠玉的綠色雕成菜葉，白色則化為菜莖。",
-        "仔細看葉尖，還有蟈蟈與蝗蟲藏在上面。"
+        "毛公鼎的器身下有三隻蹄形足，上方有兩個立耳。",
+        "看文物時，不妨也觀察支撐與提握的造形。"
       ],
-      "detail": "這件清代玉器善用天然色澤與石材特徵，將菜葉、菜莖和昆蟲融入同一件作品。收藏介紹不代表當日展出，實際展示請查故宮官網。",
-      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail?dep=U&id=3",
-      "attribution": "翠玉白菜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
-      "evidence": ["深綠色", "白菜莖部", "蟈蟈和蝗蟲"]
-    },
-    {
-      "id": "meat-stone",
-      "kind": "artifact",
-      "title": "肉形石｜這塊東坡肉是石頭",
-      "lines": [
-        "肉形石由層層紋理的碧石加工而成，不是真的肉。",
-        "工匠利用天然層次，再加上染色，做出逼真的外觀。"
-      ],
-      "detail": "故宮典藏介紹將肉形石列為清代碧石類礦物作品。天然紋理配合工匠加工，讓冷硬的石頭呈現東坡肉般的視覺效果。",
-      "sourceUrl": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/49961?dep=U&mode=full",
-      "attribution": "肉形石。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
-      "evidence": ["碧石類礦物", "上層染成褐紅色"]
-    },
-    {
-      "id": "mao-cauldron",
-      "kind": "artifact",
-      "title": "毛公鼎｜故事藏在鼎裡",
-      "lines": [
-        "毛公鼎是西周晚期的青銅器，外形端正厚實。",
-        "最珍貴的線索藏在器內：官方介紹記載約五百字銘文。"
-      ],
-      "detail": "內壁銘文記錄周宣王對毛公的期待，為研究西周行政與制度提供史料。器身立在三隻蹄形足上，口沿有兩個立耳。",
+      "detail": "故宮資料描述毛公鼎的半球形器身、三蹄足與兩個立耳。除了讀銘文，觀察器物結構也是欣賞青銅器的一種方法。",
+      "evidence": ["半球形的器身", "三蹄足", "兩個寬厚的立耳"],
+      "recordId": "中銅000651N000000000",
       "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1438?dep=U",
       "attribution": "毛公鼎。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
-      "evidence": ["器內有銘文五百字", "三蹄足", "兩個寬厚的立耳"]
-    },
-    {
-      "id": "cabbage-planter",
-      "kind": "fact",
-      "title": "冷知識｜白菜原本種在盆裡？",
-      "lines": ["翠玉白菜原先是宮殿陳設盆景的一部分。", "它曾以栽種的樣子，立在琺瑯盆景上。"],
-      "detail": "官方典藏資料說明，翠玉白菜最初是一件宮殿陳設盆景。從原來的陳設方式看文物，可以發現單看白菜造形之外的另一層故事。",
-      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail?dep=U&id=3",
-      "attribution": "翠玉白菜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
-      "evidence": ["宮殿陳設盆景", "立在琺瑯盆景上"]
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
     },
     {
       "id": "stone-pores",
@@ -85,22 +65,999 @@
         "這些加工也讓表面較容易染色，看起來更逼真。"
       ],
       "detail": "肉形石的表面經細密鑽點，既模擬毛孔，也使質地更容易染色。這是工藝巧思，不是石頭自然長出肉皮。",
+      "evidence": ["表面細密鑽點", "易於染色"],
+      "recordId": "故雜000178N000000000",
       "sourceUrl": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/49961?dep=U&mode=full",
       "attribution": "肉形石。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
-      "evidence": ["表面細密鑽點", "易於染色"]
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
     },
     {
-      "id": "mao-feet",
+      "id": "cabbage-planter",
       "kind": "fact",
-      "title": "冷知識｜鼎也有腳和耳朵",
+      "title": "冷知識｜白菜原本種在盆裡？",
+      "lines": ["翠玉白菜原先是宮殿陳設盆景的一部分。", "它曾以栽種的樣子，立在琺瑯盆景上。"],
+      "detail": "官方典藏資料說明，翠玉白菜最初是一件宮殿陳設盆景。從原來的陳設方式看文物，可以發現單看白菜造形之外的另一層故事。",
+      "evidence": ["宮殿陳設盆景", "立在琺瑯盆景上"],
+      "recordId": "故玉002103N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3?dep=U",
+      "attribution": "翠玉白菜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "mao-cauldron",
+      "kind": "artifact",
+      "title": "毛公鼎｜故事藏在鼎裡",
       "lines": [
-        "毛公鼎的器身下有三隻蹄形足，上方有兩個立耳。",
-        "看文物時，不妨也觀察支撐與提握的造形。"
+        "毛公鼎是西周晚期的青銅器，外形端正厚實。",
+        "最珍貴的線索藏在器內：官方介紹記載約五百字銘文。"
       ],
-      "detail": "故宮資料描述毛公鼎的半球形器身、三蹄足與兩個立耳。除了讀銘文，觀察器物結構也是欣賞青銅器的一種方法。",
+      "detail": "內壁銘文記錄周宣王對毛公的期待，為研究西周行政與制度提供史料。器身立在三隻蹄形足上，口沿有兩個立耳。",
+      "evidence": ["器內有銘文五百字", "三蹄足", "兩個寬厚的立耳"],
+      "recordId": "中銅000651N000000000",
       "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1438?dep=U",
       "attribution": "毛公鼎。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
-      "evidence": ["半球形的器身", "三蹄足", "兩個寬厚的立耳"]
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "meat-stone",
+      "kind": "artifact",
+      "title": "肉形石｜這塊東坡肉是石頭",
+      "lines": [
+        "肉形石由層層紋理的碧石加工而成，不是真的肉。",
+        "工匠利用天然層次，再加上染色，做出逼真的外觀。"
+      ],
+      "detail": "故宮典藏介紹將肉形石列為清代碧石類礦物作品。天然紋理配合工匠加工，讓冷硬的石頭呈現東坡肉般的視覺效果。",
+      "evidence": ["碧石類礦物", "上層染成褐紅色"],
+      "recordId": "故雜000178N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/opendata/Pub/Detail/49961?dep=U&mode=full",
+      "attribution": "肉形石。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "jade-cabbage",
+      "kind": "artifact",
+      "title": "翠玉白菜｜把玉石變成鮮蔬",
+      "lines": [
+        "工匠利用翠玉的綠色雕成菜葉，白色則化為菜莖。",
+        "仔細看葉尖，還有蟈蟈與蝗蟲藏在上面。"
+      ],
+      "detail": "這件清代玉器善用天然色澤與石材特徵，將菜葉、菜莖和昆蟲融入同一件作品。收藏介紹不代表當日展出，實際展示請查故宮官網。",
+      "evidence": ["深綠色", "白菜莖部", "蟈蟈和蝗蟲"],
+      "recordId": "故玉002103N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3?dep=U",
+      "attribution": "翠玉白菜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "travelers",
+      "kind": "artifact",
+      "title": "谿山行旅圖",
+      "lines": ["高聳山峰與飛瀑，構成范寬筆下雄渾的山水。", "仔細看山路，還有車馬隊伍穿行其中。"],
+      "detail": "谿山行旅圖的右下樹蔭中，藏著「范寬」二字款。宏大的山景裡，也能尋找小小的作者線索。",
+      "evidence": ["峻峰大嶺", "路側車馬紆行"],
+      "recordId": "故畫00082600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1195?dep=P",
+      "attribution": "宋范寬谿山行旅圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "travelers-fact",
+      "kind": "fact",
+      "title": "冷知識｜范寬的簽名藏在哪？",
+      "lines": [
+        "谿山行旅圖的右下樹蔭中，藏著「范寬」二字款。",
+        "宏大的山景裡，也能尋找小小的作者線索。"
+      ],
+      "detail": "高聳山峰與飛瀑，構成范寬筆下雄渾的山水。仔細看山路，還有車馬隊伍穿行其中。",
+      "evidence": ["畫幅右角樹蔭下有范寬二字款"],
+      "recordId": "故畫00082600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1195?dep=P",
+      "attribution": "宋范寬谿山行旅圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "early-spring",
+      "kind": "artifact",
+      "title": "郭熙早春圖",
+      "lines": [
+        "早春圖用浮動的煙嵐，描繪山水季節變化。",
+        "郭熙以雲頭皴畫山石，樹枝則有蟹爪般的姿態。"
+      ],
+      "detail": "畫上的小字款寫著「壬子年郭熙畫」。官方介紹據此將創作時間定為西元1072年。",
+      "evidence": ["煙嵐浮動", "雲頭皴", "蟹爪枝"],
+      "recordId": "故畫00005300000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47?dep=P",
+      "attribution": "宋郭熙早春圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "early-spring-fact",
+      "kind": "fact",
+      "title": "冷知識｜早春圖也留下了創作年份",
+      "lines": ["畫上的小字款寫著「壬子年郭熙畫」。", "官方介紹據此將創作時間定為西元1072年。"],
+      "detail": "早春圖用浮動的煙嵐，描繪山水季節變化。郭熙以雲頭皴畫山石，樹枝則有蟹爪般的姿態。",
+      "evidence": ["早春。壬子年郭熙畫", "一０七二年"],
+      "recordId": "故畫00005300000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47?dep=P",
+      "attribution": "宋郭熙早春圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "pine-wind",
+      "kind": "artifact",
+      "title": "李唐萬壑松風圖",
+      "lines": [
+        "中央主峰與尖峰相襯，近處松林拉近觀看的距離。",
+        "岩面如斧頭砍鑿的紋理，就是李唐的斧劈皴。"
+      ],
+      "detail": "萬壑松風圖遠山上有「宣和甲辰」題款。官方介紹對應為北宋宣和六年，也就是1124年。",
+      "evidence": ["主峰布置在畫幅中央", "斧劈皴"],
+      "recordId": "故畫00089600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/33?dep=P",
+      "attribution": "宋李唐萬壑松風圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "pine-wind-fact",
+      "kind": "fact",
+      "title": "冷知識｜畫上的題款也能用來判年",
+      "lines": [
+        "萬壑松風圖遠山上有「宣和甲辰」題款。",
+        "官方介紹對應為北宋宣和六年，也就是1124年。"
+      ],
+      "detail": "中央主峰與尖峰相襯，近處松林拉近觀看的距離。岩面如斧頭砍鑿的紋理，就是李唐的斧劈皴。",
+      "evidence": ["皇宋宣和甲辰春河陽李唐筆", "一一二四"],
+      "recordId": "故畫00089600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/33?dep=P",
+      "attribution": "宋李唐萬壑松風圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "fuchun",
+      "kind": "artifact",
+      "title": "黃公望富春山居圖",
+      "lines": [
+        "黃公望為僧無用繪製這卷山水，自1347年開始起草。",
+        "他利用空閒時間添畫，長卷並非一次完成。"
+      ],
+      "detail": "官方介紹記載，富春山居圖從1347年起草。到1350年仍尚未完成，期間畫家還曾外出旅行。",
+      "evidence": ["此卷為僧無用所作", "一三四七", "得暇即畫數筆"],
+      "recordId": "故畫00101600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1194?dep=P",
+      "attribution": "元黃公望富春山居圖　卷。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "fuchun-fact",
+      "kind": "fact",
+      "title": "冷知識｜富春山居圖畫了好幾年",
+      "lines": [
+        "官方介紹記載，富春山居圖從1347年起草。",
+        "到1350年仍尚未完成，期間畫家還曾外出旅行。"
+      ],
+      "detail": "黃公望為僧無用繪製這卷山水，自1347年開始起草。他利用空閒時間添畫，長卷並非一次完成。",
+      "evidence": ["一三四七", "至至正十年", "尚未完成"],
+      "recordId": "故畫00101600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1194?dep=P",
+      "attribution": "元黃公望富春山居圖　卷。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "rongxi",
+      "kind": "artifact",
+      "title": "倪瓚容膝齋圖",
+      "lines": [
+        "容膝齋圖用淡雅筆墨描繪山水，樹木墨色層次豐富。",
+        "畫作完成於1372年，是倪瓚晚年的作品。"
+      ],
+      "detail": "這幅畫先送給友人，後來又轉贈給醫師仲仁。「容膝齋」是仲仁的居處，題詩是後來補上的。",
+      "evidence": ["筆墨極為淡雅", "畫樹墨色層次較多", "1372"],
+      "recordId": "故畫00029900000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/610?dep=P",
+      "attribution": "元倪瓚容膝齋圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "rongxi-fact",
+      "kind": "fact",
+      "title": "冷知識｜容膝齋圖先有畫、後有題",
+      "lines": [
+        "這幅畫先送給友人，後來又轉贈給醫師仲仁。",
+        "「容膝齋」是仲仁的居處，題詩是後來補上的。"
+      ],
+      "detail": "容膝齋圖用淡雅筆墨描繪山水，樹木墨色層次豐富。畫作完成於1372年，是倪瓚晚年的作品。",
+      "evidence": ["又寄贈醫師仲仁", "先有畫而後有題"],
+      "recordId": "故畫00029900000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/610?dep=P",
+      "attribution": "元倪瓚容膝齋圖　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "qing-riverside",
+      "kind": "artifact",
+      "title": "清院本清明上河圖",
+      "lines": ["清宮畫院五位畫家合作完成這卷風俗畫。", "橋樑、屋宇與人物描繪精細，色彩鮮麗明亮。"],
+      "detail": "故宮的清院本由五位清宮畫家於1736年合作完成。它承接歷代仿本，是研究明清社會風俗的材料。",
+      "evidence": ["五位畫家", "用色鮮麗明亮", "橋樑、屋宇、人物"],
+      "recordId": "故畫00111000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3782?dep=P",
+      "attribution": "清院本清明上河圖　卷。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "qing-riverside-fact",
+      "kind": "fact",
+      "title": "冷知識｜清院本不是宋代原作",
+      "lines": [
+        "故宮的清院本由五位清宮畫家於1736年合作完成。",
+        "它承接歷代仿本，是研究明清社會風俗的材料。"
+      ],
+      "detail": "清宮畫院五位畫家合作完成這卷風俗畫。橋樑、屋宇與人物描繪精細，色彩鮮麗明亮。",
+      "evidence": ["一七三六", "各朝的仿本", "研究明清之際社會風俗"],
+      "recordId": "故畫00111000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3782?dep=P",
+      "attribution": "清院本清明上河圖　卷。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "peacock",
+      "kind": "artifact",
+      "title": "郎世寧孔雀開屏",
+      "lines": [
+        "孔雀在花園中漫遊，鮮麗設色讓畫面格外華美。",
+        "作品將傳統雙鉤填彩與西方光影透視效果結合。"
+      ],
+      "detail": "郎世寧是義大利人，十九歲成為耶穌會修士。來華後，他歷任康熙、雍正與乾隆三朝宮廷畫家。",
+      "evidence": ["孔雀在花園中漫遊", "雙鉤填彩", "光影透視"],
+      "recordId": "故畫00370200000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/13607?dep=P",
+      "attribution": "清郎世寧孔雀開屏　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "peacock-fact",
+      "kind": "fact",
+      "title": "冷知識｜郎世寧原來來自義大利",
+      "lines": [
+        "郎世寧是義大利人，十九歲成為耶穌會修士。",
+        "來華後，他歷任康熙、雍正與乾隆三朝宮廷畫家。"
+      ],
+      "detail": "孔雀在花園中漫遊，鮮麗設色讓畫面格外華美。作品將傳統雙鉤填彩與西方光影透視效果結合。",
+      "evidence": ["意大利人", "十九歲", "康熙、雍正和乾隆"],
+      "recordId": "故畫00370200000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/13607?dep=P",
+      "attribution": "清郎世寧孔雀開屏　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "hundred-horses",
+      "kind": "artifact",
+      "title": "郎世寧百駿圖",
+      "lines": [
+        "百匹駿馬以不同姿態遊憩草原，景物描寫細緻。",
+        "濃麗色彩與繁複構圖，展現中西繪畫相融的風格。"
+      ],
+      "detail": "百駿圖除了中國傳統畫技法，也加入西洋顏料。光影與透視的處理，讓作品呈現中西兼容的趣味。",
+      "evidence": ["駿馬百匹", "遊憩於草原", "中西趣味兼容併蓄"],
+      "recordId": "故畫00091600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3614?dep=P",
+      "attribution": "清郎世寧百駿圖　卷。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "hundred-horses-fact",
+      "kind": "fact",
+      "title": "冷知識｜百駿圖用了西洋繪畫方法",
+      "lines": [
+        "百駿圖除了中國傳統畫技法，也加入西洋顏料。",
+        "光影與透視的處理，讓作品呈現中西兼容的趣味。"
+      ],
+      "detail": "百匹駿馬以不同姿態遊憩草原，景物描寫細緻。濃麗色彩與繁複構圖，展現中西繪畫相融的風格。",
+      "evidence": ["西洋光影透視法及西畫顏料"],
+      "recordId": "故畫00091600000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3614?dep=P",
+      "attribution": "清郎世寧百駿圖　卷。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "double-joy",
+      "kind": "artifact",
+      "title": "明人畫雙喜",
+      "lines": ["一對喜鵲棲在松梢相向和鳴，旁有奇石、繁花。", "畫家把多種吉慶題材放進同一幅畫中。"],
+      "detail": "雙喜圖中的松、竹、梅是「歲寒三友」。靈芝象徵祥瑞，兩隻喜鵲和鳴則寓意雙喜。",
+      "evidence": ["一對喜鵲棲於松梢", "吉慶題材"],
+      "recordId": "故畫00094700000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3639?dep=P",
+      "attribution": "明人畫雙喜　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "double-joy-fact",
+      "kind": "fact",
+      "title": "冷知識｜畫裡的植物也在說吉祥話",
+      "lines": ["雙喜圖中的松、竹、梅是「歲寒三友」。", "靈芝象徵祥瑞，兩隻喜鵲和鳴則寓意雙喜。"],
+      "detail": "一對喜鵲棲在松梢相向和鳴，旁有奇石、繁花。畫家把多種吉慶題材放進同一幅畫中。",
+      "evidence": ["松、竹、梅為歲寒三友", "靈芝象徵祥瑞", "意寓雙喜"],
+      "recordId": "故畫00094700000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/3639?dep=P",
+      "attribution": "明人畫雙喜　軸。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169551",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "zongzhou",
+      "kind": "artifact",
+      "title": "宗周鐘",
+      "lines": [
+        "宗周鐘是西周晚期的青銅甬鐘，又名㝬鐘。",
+        "銘文記錄周厲王南征，並祈求長壽與社稷安樂。"
+      ],
+      "detail": "鐘的作器者「㝬」，經考證為周厲王。所以這件青銅鐘除了宗周鐘，也稱作「㝬鐘」。",
+      "evidence": ["西周晚期", "又名", "厲王南征", "祈求降福長壽"],
+      "recordId": "故銅002377N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1464?dep=U",
+      "attribution": "宗周鐘（㝬鐘）。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "zongzhou-fact",
+      "kind": "fact",
+      "title": "冷知識｜宗周鐘的名稱來自作器者",
+      "lines": ["鐘的作器者「㝬」，經考證為周厲王。", "所以這件青銅鐘除了宗周鐘，也稱作「㝬鐘」。"],
+      "detail": "宗周鐘是西周晚期的青銅甬鐘，又名㝬鐘。銘文記錄周厲王南征，並祈求長壽與社稷安樂。",
+      "evidence": ["作器者", "經考證為周厲王", "㝬鐘"],
+      "recordId": "故銅002377N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1464?dep=U",
+      "attribution": "宗周鐘（㝬鐘）。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "song-vase",
+      "kind": "artifact",
+      "title": "頌壺",
+      "lines": [
+        "頌壺的環帶紋、交龍紋與垂鱗紋層層分布。",
+        "巨大器形搭配繁麗紋飾，呈現富於動感的外觀。"
+      ],
+      "detail": "頌壺蓋內與器身內，有相同的152字銘文。文字詳細記錄周王冊封頌的儀式與賞賜。",
+      "evidence": ["環帶紋", "交龍紋", "垂鱗紋", "體量巨大"],
+      "recordId": "中銅001888N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1458?dep=U",
+      "attribution": "頌壺。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "song-vase-fact",
+      "kind": "fact",
+      "title": "冷知識｜頌壺的銘文出現了兩次",
+      "lines": ["頌壺蓋內與器身內，有相同的152字銘文。", "文字詳細記錄周王冊封頌的儀式與賞賜。"],
+      "detail": "頌壺的環帶紋、交龍紋與垂鱗紋層層分布。巨大器形搭配繁麗紋飾，呈現富於動感的外觀。",
+      "evidence": ["壺蓋及器身內有相同的一百五十二字銘文", "冊封頌"],
+      "recordId": "中銅001888N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1458?dep=U",
+      "attribution": "頌壺。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "human-feet",
+      "kind": "artifact",
+      "title": "人足獸鋬匜",
+      "lines": [
+        "這件青銅水器一側有流口倒水，另一側有鋬持握。",
+        "四隻人形足與攀附器身的巨獸，讓造形生動有趣。"
+      ],
+      "detail": "人足獸鋬匜的鋬被做成巨獸，前足搭在口沿上。它彷彿正在探頭飲水，持握構造也成為裝飾。",
+      "evidence": ["一側有流以倒水", "四足作立人形", "鋬作巨獸"],
+      "recordId": "故銅002392N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/340?dep=U",
+      "attribution": "人足獸鋬匜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "human-feet-fact",
+      "kind": "fact",
+      "title": "冷知識｜青銅器也能把提把變成獸",
+      "lines": [
+        "人足獸鋬匜的鋬被做成巨獸，前足搭在口沿上。",
+        "它彷彿正在探頭飲水，持握構造也成為裝飾。"
+      ],
+      "detail": "這件青銅水器一側有流口倒水，另一側有鋬持握。四隻人形足與攀附器身的巨獸，讓造形生動有趣。",
+      "evidence": ["兩前足搭在口沿上", "入匜內飲水狀"],
+      "recordId": "故銅002392N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/340?dep=U",
+      "attribution": "人足獸鋬匜。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "dragon-pan",
+      "kind": "artifact",
+      "title": "蟠龍紋盤",
+      "lines": [
+        "盤心有微微浮起的龍首，盤面環繞龍身。",
+        "邊緣另有鳥紋、魚紋，展現晚商青銅水器的裝飾。"
+      ],
+      "detail": "蟠龍紋盤的圈足內部，有六條加強筋。它們位於圈足與器底交接處，用來加強接合。",
+      "evidence": ["龍首正居盤心", "鳥紋、魚紋", "晚商"],
+      "recordId": "中銅001513N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/191?dep=U",
+      "attribution": "蟠龍紋盤。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "dragon-pan-fact",
+      "kind": "fact",
+      "title": "冷知識｜青銅盤底藏著加強結構",
+      "lines": ["蟠龍紋盤的圈足內部，有六條加強筋。", "它們位於圈足與器底交接處，用來加強接合。"],
+      "detail": "盤心有微微浮起的龍首，盤面環繞龍身。邊緣另有鳥紋、魚紋，展現晚商青銅水器的裝飾。",
+      "evidence": ["六條加強筋", "加強圈足與器底的接合"],
+      "recordId": "中銅001513N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/191?dep=U",
+      "attribution": "蟠龍紋盤。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "san-pan",
+      "kind": "artifact",
+      "title": "散盤",
+      "lines": [
+        "散盤以淺盤、高圈足與雙耳，呈現穩重的器形。",
+        "盤腹外壁環繞長尾夔龍紋，器內保存長篇銘文。"
+      ],
+      "detail": "散盤的350字銘文，記錄割地抵過的事件。文字詳載土地範圍與履勘官員，是研究歷史的線索。",
+      "evidence": ["寬闊的淺盤", "高圈足和雙附耳", "長尾夔龍紋"],
+      "recordId": "故銅002376N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1462?dep=U",
+      "attribution": "散盤。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "san-pan-fact",
+      "kind": "fact",
+      "title": "冷知識｜散盤像一份古代土地紀錄",
+      "lines": [
+        "散盤的350字銘文，記錄割地抵過的事件。",
+        "文字詳載土地範圍與履勘官員，是研究歷史的線索。"
+      ],
+      "detail": "散盤以淺盤、高圈足與雙耳，呈現穩重的器形。盤腹外壁環繞長尾夔龍紋，器內保存長篇銘文。",
+      "evidence": ["三百五十字銘文", "割地抵過", "土地範圍"],
+      "recordId": "故銅002376N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1462?dep=U",
+      "attribution": "散盤。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "yachou",
+      "kind": "artifact",
+      "title": "亞醜方簋",
+      "lines": [
+        "亞醜方簋口部呈長方形，器身有獸面與鳥紋。",
+        "兩側鋬耳與八道高棱脊，讓造形更顯立體。"
+      ],
+      "detail": "亞醜方簋的「亞醜」器銘，位於腹內底部。欣賞器表紋飾之外，銘文也是識別文物的線索。",
+      "evidence": ["器口呈長方形", "鳥紋", "獸面紋", "八道鉤狀高棱脊"],
+      "recordId": "故銅002379N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/211?dep=U",
+      "attribution": "亞醜方簋。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "yachou-fact",
+      "kind": "fact",
+      "title": "冷知識｜器物名稱也可能來自銘文",
+      "lines": [
+        "亞醜方簋的「亞醜」器銘，位於腹內底部。",
+        "欣賞器表紋飾之外，銘文也是識別文物的線索。"
+      ],
+      "detail": "亞醜方簋口部呈長方形，器身有獸面與鳥紋。兩側鋬耳與八道高棱脊，讓造形更顯立體。",
+      "evidence": ["器銘", "在腹內底部"],
+      "recordId": "故銅002379N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/211?dep=U",
+      "attribution": "亞醜方簋。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "kanghou",
+      "kind": "artifact",
+      "title": "康侯丰方鼎",
+      "lines": [
+        "康侯丰方鼎有四足，腹壁裝飾簡化獸面紋。",
+        "凸起棱脊與足上的蟬紋，增添莊嚴的視覺效果。"
+      ],
+      "detail": "康侯丰方鼎是乾隆1769年頒賜國子監的器物之一。官方介紹將它列為「周笵十器」之一。",
+      "evidence": ["四足", "簡化獸面紋", "棱脊", "蟬紋"],
+      "recordId": "中銅000123N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/280?dep=U",
+      "attribution": "康侯丰方鼎。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "kanghou-fact",
+      "kind": "fact",
+      "title": "冷知識｜康侯鼎曾被頒賜國子監",
+      "lines": [
+        "康侯丰方鼎是乾隆1769年頒賜國子監的器物之一。",
+        "官方介紹將它列為「周笵十器」之一。"
+      ],
+      "detail": "康侯丰方鼎有四足，腹壁裝飾簡化獸面紋。凸起棱脊與足上的蟬紋，增添莊嚴的視覺效果。",
+      "evidence": ["乾隆三十四年(1769)頒賜國子監", "周笵十器"],
+      "recordId": "中銅000123N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/280?dep=U",
+      "attribution": "康侯丰方鼎。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "animal-vessel",
+      "kind": "artifact",
+      "title": "嵌綠松石金屬絲犧尊",
+      "lines": [
+        "這件酒器作四蹄動物站立的姿態，背上有蓋。",
+        "器表以銀絲、金銀與綠松石，組成華麗裝飾。"
+      ],
+      "detail": "這件動物形酒器以獸口作為流口。背上開口並設活頁式蓋，造形兼顧使用功能。",
+      "evidence": ["四蹄動物穩立狀", "銀絲", "綠松石"],
+      "recordId": "故銅002382N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47077?dep=U",
+      "attribution": "嵌綠松石金屬絲犧尊。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "animal-vessel-fact",
+      "kind": "fact",
+      "title": "冷知識｜犧尊的動物嘴巴可以倒酒",
+      "lines": ["這件動物形酒器以獸口作為流口。", "背上開口並設活頁式蓋，造形兼顧使用功能。"],
+      "detail": "這件酒器作四蹄動物站立的姿態，背上有蓋。器表以銀絲、金銀與綠松石，組成華麗裝飾。",
+      "evidence": ["以獸口為流", "背上開口", "活頁式蓋"],
+      "recordId": "故銅002382N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47077?dep=U",
+      "attribution": "嵌綠松石金屬絲犧尊。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "dragon-he",
+      "kind": "artifact",
+      "title": "錯金銀蟠龍盉",
+      "lines": ["這件仿古盉以蟠龍作蓋，器表有金銀裝飾。", "淺浮雕夔紋與龍身雲雷紋，呈現細緻工藝。"],
+      "detail": "故宮介紹指出，這件盉的錯銀凹槽很淺。可能使用銀泥塗敷，部分表面裝飾已經脫落。",
+      "evidence": ["器蓋為蟠龍之形", "淺浮雕的錯金銀夔紋", "雲雷紋飾"],
+      "recordId": "中銅001106N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1992?dep=U",
+      "attribution": "錯金銀蟠龍盉。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "dragon-he-fact",
+      "kind": "fact",
+      "title": "冷知識｜看見金銀裝飾，不一定都是深嵌",
+      "lines": ["故宮介紹指出，這件盉的錯銀凹槽很淺。", "可能使用銀泥塗敷，部分表面裝飾已經脫落。"],
+      "detail": "這件仿古盉以蟠龍作蓋，器表有金銀裝飾。淺浮雕夔紋與龍身雲雷紋，呈現細緻工藝。",
+      "evidence": ["凹槽很淺", "可能是以銀泥塗敷", "局部已經脫落"],
+      "recordId": "中銅001106N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/1992?dep=U",
+      "attribution": "錯金銀蟠龍盉。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://data.gov.tw/dataset/169459",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "brush-rest",
+      "kind": "artifact",
+      "title": "玉辟邪筆格",
+      "lines": [
+        "玉雕筆格把神獸與奇石，安排成起伏的山形。",
+        "三隻神獸透過鏤雕工法，融入文房用具的造形。"
+      ],
+      "detail": "玉辟邪筆格的造形巧妙形成「山」字形。除了作為陳設，起伏的構造也能用來架筆。",
+      "evidence": ["雕三隻神獸與奇石", "鑽孔鏤雕"],
+      "recordId": "故玉004019N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/55451?dep=U",
+      "attribution": "玉辟邪筆格。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "brush-rest-fact",
+      "kind": "fact",
+      "title": "冷知識｜神獸也能幫忙架毛筆",
+      "lines": ["玉辟邪筆格的造形巧妙形成「山」字形。", "除了作為陳設，起伏的構造也能用來架筆。"],
+      "detail": "玉雕筆格把神獸與奇石，安排成起伏的山形。三隻神獸透過鏤雕工法，融入文房用具的造形。",
+      "evidence": ["山", "可做為筆格"],
+      "recordId": "故玉004019N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/55451?dep=U",
+      "attribution": "玉辟邪筆格。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "bixie",
+      "kind": "artifact",
+      "title": "玉辟邪",
+      "lines": [
+        "玉辟邪昂首張口、長尾曳地，呈現跨步的姿態。",
+        "雙翼貼在身側卻似蓄勢待發，讓神獸充滿氣勢。"
+      ],
+      "detail": "玉辟邪胸前刻有御製詩，配座下層也刻同一首詩。木座刻字處還嵌銀絲，上層則標示「乾隆御玩」。",
+      "evidence": ["昂首張口", "長尾曳地", "雙翼雖貼於身側"],
+      "recordId": "故玉002789N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/223?dep=U",
+      "attribution": "玉辟邪。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "bixie-fact",
+      "kind": "fact",
+      "title": "冷知識｜玉辟邪與木座上有相同的詩",
+      "lines": [
+        "玉辟邪胸前刻有御製詩，配座下層也刻同一首詩。",
+        "木座刻字處還嵌銀絲，上層則標示「乾隆御玩」。"
+      ],
+      "detail": "玉辟邪昂首張口、長尾曳地，呈現跨步的姿態。雙翼貼在身側卻似蓄勢待發，讓神獸充滿氣勢。",
+      "evidence": ["胸前刻有御製詩", "相同的御製詩", "嵌有銀絲"],
+      "recordId": "故玉002789N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/223?dep=U",
+      "attribution": "玉辟邪。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "lotus-washer",
+      "kind": "artifact",
+      "title": "玉荷葉式洗",
+      "lines": [
+        "玉荷葉式洗把一片向上弧起的荷葉，雕成盛水器。",
+        "葉緣翻折與細緻葉脈，表現出層層呼應的效果。"
+      ],
+      "detail": "玉荷葉式洗的器底，除了荷梗還雕了另一枝草葉。欣賞植物造形，不妨也從背面觀察彎折的細節。",
+      "evidence": ["便可作為盛水的文房用具", "葉脈雕琢細緻"],
+      "recordId": "故玉006411N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/57486?dep=U",
+      "attribution": "玉荷葉式洗。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "lotus-washer-fact",
+      "kind": "fact",
+      "title": "冷知識｜荷葉背面也藏著另一枝草葉",
+      "lines": [
+        "玉荷葉式洗的器底，除了荷梗還雕了另一枝草葉。",
+        "欣賞植物造形，不妨也從背面觀察彎折的細節。"
+      ],
+      "detail": "玉荷葉式洗把一片向上弧起的荷葉，雕成盛水器。葉緣翻折與細緻葉脈，表現出層層呼應的效果。",
+      "evidence": ["並雕有另枝草葉", "葉片彎折柔弧多姿"],
+      "recordId": "故玉006411N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/57486?dep=U",
+      "attribution": "玉荷葉式洗。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "jade-duck",
+      "kind": "artifact",
+      "title": "玉鴨",
+      "lines": [
+        "黃玉雕成的小鴨歪著腦袋，翹尾與體態十分生動。",
+        "雕琢手法簡單，卻抓住了鴨子最鮮明的特徵。"
+      ],
+      "detail": "玉鴨頭部與鴨蹼的褐色，既有天然色澤。官方介紹也指出，部分顏色經過人工染色。",
+      "evidence": ["黃玉雕琢而成", "歪著腦袋", "琢碾的手法極為簡單"],
+      "recordId": "故玉003698N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/84?dep=U",
+      "attribution": "玉鴨。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "jade-duck-fact",
+      "kind": "fact",
+      "title": "冷知識｜玉鴨的褐色不全是天然的",
+      "lines": ["玉鴨頭部與鴨蹼的褐色，既有天然色澤。", "官方介紹也指出，部分顏色經過人工染色。"],
+      "detail": "黃玉雕成的小鴨歪著腦袋，翹尾與體態十分生動。雕琢手法簡單，卻抓住了鴨子最鮮明的特徵。",
+      "evidence": ["既有原來的褐色", "人工染色"],
+      "recordId": "故玉003698N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/84?dep=U",
+      "attribution": "玉鴨。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "ru-plate",
+      "kind": "artifact",
+      "title": "汝窯青瓷盤",
+      "lines": [
+        "這件北宋汝窯盤，釉色隱含淡碧與淺粉兩色。",
+        "釉面有開片紋，足部外撇形成捲足的樣貌。"
+      ],
+      "detail": "這件汝窯青瓷盤底部，保留五枚支燒痕。除了釉色與開片，器底也能提供製作工藝的線索。",
+      "evidence": ["淡碧與淺粉二色", "開片紋", "捲足"],
+      "recordId": "故瓷018182N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/61067?dep=U",
+      "attribution": "汝窯 青瓷盤。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "ru-plate-fact",
+      "kind": "fact",
+      "title": "冷知識｜青瓷盤底可以看見燒造痕跡",
+      "lines": [
+        "這件汝窯青瓷盤底部，保留五枚支燒痕。",
+        "除了釉色與開片，器底也能提供製作工藝的線索。"
+      ],
+      "detail": "這件北宋汝窯盤，釉色隱含淡碧與淺粉兩色。釉面有開片紋，足部外撇形成捲足的樣貌。",
+      "evidence": ["五枚支燒痕"],
+      "recordId": "故瓷018182N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/61067?dep=U",
+      "attribution": "汝窯 青瓷盤。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "flower-basin",
+      "kind": "artifact",
+      "title": "青花花卉紋菱花式盆",
+      "lines": [
+        "六瓣菱花形的花盆，以鈷藍描繪多種花卉。",
+        "細筆勾線再填彩，呈現永樂時期花器的特色。"
+      ],
+      "detail": "這件花盆底部與圈足交接處，有一圈花式突棱。官方說明將它視為接底工法的巧妙運用。",
+      "evidence": ["六瓣菱花形花盆", "釉下鈷藍畫花", "細筆鉤畫"],
+      "recordId": "故瓷018054N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/60973?dep=U",
+      "attribution": "青花花卉紋菱花式盆。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "flower-basin-fact",
+      "kind": "fact",
+      "title": "冷知識｜花盆底邊的突棱也是工藝線索",
+      "lines": [
+        "這件花盆底部與圈足交接處，有一圈花式突棱。",
+        "官方說明將它視為接底工法的巧妙運用。"
+      ],
+      "detail": "六瓣菱花形的花盆，以鈷藍描繪多種花卉。細筆勾線再填彩，呈現永樂時期花器的特色。",
+      "evidence": ["一圈花式突棱", "接底之巧妙運用"],
+      "recordId": "故瓷018054N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/60973?dep=U",
+      "attribution": "青花花卉紋菱花式盆。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "blue-lamp",
+      "kind": "artifact",
+      "title": "青花花卉紋燈",
+      "lines": ["這件宣德青花燈，有扁腹、長流與曲形把手。", "長脛連接承盤，表面裝飾葉紋與花卉。"],
+      "detail": "這件青花花卉紋燈的款字，位於器肩的流口上。上面橫書六字楷書「大明宣德年製」。",
+      "evidence": ["腹扁碩", "前有長流", "長脛連接承盤", "羽狀葉紋加朵花"],
+      "recordId": "故瓷015946N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47257?dep=U",
+      "attribution": "青花花卉紋燈。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "blue-lamp-fact",
+      "kind": "fact",
+      "title": "冷知識｜宣德款不一定只在器底",
+      "lines": ["這件青花花卉紋燈的款字，位於器肩的流口上。", "上面橫書六字楷書「大明宣德年製」。"],
+      "detail": "這件宣德青花燈，有扁腹、長流與曲形把手。長脛連接承盤，表面裝飾葉紋與花卉。",
+      "evidence": ["器肩流口上橫書款", "大明宣德年製"],
+      "recordId": "故瓷015946N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47257?dep=U",
+      "attribution": "青花花卉紋燈。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "blue-bowl",
+      "kind": "artifact",
+      "title": "霽青釉仰鐘式碗",
+      "lines": ["仰鐘式碗外壁施均勻霽青釉，內部則是白釉。", "反扣時像一口銅鐘，因此得名。"],
+      "detail": "故宮說明指出，霽青釉以氧化鈷作著色劑。它與青花呈色運用相同原理，只是裝飾方式不同。",
+      "evidence": ["器形反扣", "形狀似銅鐘", "器內白釉"],
+      "recordId": "故瓷004587N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47259?dep=U",
+      "attribution": "霽青釉仰鐘式碗。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "blue-bowl-fact",
+      "kind": "fact",
+      "title": "冷知識｜霽青釉與青花都和鈷有關",
+      "lines": [
+        "故宮說明指出，霽青釉以氧化鈷作著色劑。",
+        "它與青花呈色運用相同原理，只是裝飾方式不同。"
+      ],
+      "detail": "仰鐘式碗外壁施均勻霽青釉，內部則是白釉。反扣時像一口銅鐘，因此得名。",
+      "evidence": ["氧化鈷為著色劑", "與青花同一原理"],
+      "recordId": "故瓷004587N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/47259?dep=U",
+      "attribution": "霽青釉仰鐘式碗。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "chicken-cup",
+      "kind": "artifact",
+      "title": "鬥彩雞缸杯",
+      "lines": [
+        "成化雞缸杯以湖石、花卉與兩組雞群作裝飾。",
+        "先用釉下青花勾勒，再填入紅、黃、綠等色彩。"
+      ],
+      "detail": "這件雞缸杯的成雞，採多重上彩染繪。雛雞則以較淡的線條描畫，只填嫩黃一色。",
+      "evidence": ["二組雞群", "釉下青花圖繪勾勒", "再填紅、黃、綠"],
+      "recordId": "故瓷005193N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/28356?dep=U",
+      "attribution": "鬥彩雞缸杯。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "chicken-cup-fact",
+      "kind": "fact",
+      "title": "冷知識｜雞缸杯裡的大雞小雞畫法不同",
+      "lines": ["這件雞缸杯的成雞，採多重上彩染繪。", "雛雞則以較淡的線條描畫，只填嫩黃一色。"],
+      "detail": "成化雞缸杯以湖石、花卉與兩組雞群作裝飾。先用釉下青花勾勒，再填入紅、黃、綠等色彩。",
+      "evidence": ["成雞", "多重上彩染繪", "雛雞線條則清描淡繪", "嫩黃一色"],
+      "recordId": "故瓷005193N000000000",
+      "sourceUrl": "https://digitalarchive.npm.gov.tw/Collection/Detail/28356?dep=U",
+      "attribution": "鬥彩雞缸杯。國立故宮博物院，臺北，CC BY 4.0 @ www.npm.gov.tw；文字經團隊摘要改寫。",
+      "provider": "國立故宮博物院",
+      "datasetUrl": "https://digitalarchive.npm.gov.tw/opendata/",
+      "downloadedAt": "2026-10-03"
+    },
+    {
+      "id": "tourism-three-treasures",
+      "kind": "fact",
+      "title": "冷知識｜故宮三寶有兩種說法",
+      "lines": [
+        "觀光署介紹區分藝術學界與民間版的「故宮三寶」。",
+        "民間版指翠玉白菜、肉形石與毛公鼎。"
+      ],
+      "detail": "觀光署介紹中的藝術學界版本，指三幅北宋巨碑式水墨畫；民間版本則是翠玉白菜、肉形石與毛公鼎。不同說法呈現了觀賞故宮文物的不同角度。",
+      "evidence": ["兩種故宮三寶", "民間版", "翠玉白菜、肉形石、毛公鼎"],
+      "recordId": "Attraction_379000000A_000019",
+      "sourceUrl": "https://media.taiwan.net.tw/zh-tw/portal/travel/details/attraction_379000000a_000019",
+      "attribution": "交通部觀光署景點資料集（記錄提供單位：臺北市政府）；政府資料開放授權條款第1版；文字摘要改寫。",
+      "provider": "交通部觀光署景點資料集（記錄提供單位：臺北市政府）",
+      "datasetUrl": "https://data.gov.tw/dataset/7777",
+      "downloadedAt": "2026-10-02",
+      "recordUpdatedAt": "2026-05-20T11:55:06+08:00"
+    },
+    {
+      "id": "tourism-hotpot",
+      "kind": "fact",
+      "title": "冷知識｜文物也有火鍋暱稱",
+      "lines": [
+        "白菜、肉形石與毛公鼎，讓人聯想到「酸菜白肉鍋」。",
+        "觀光署的故宮介紹，也收錄了這個趣味稱呼。"
+      ],
+      "detail": "觀光署故宮介紹記載，這三件文物因為令人聯想到華人民間小吃「酸菜白肉鍋」，而得到這個暱稱。把熟悉的日常食物與文物外形連在一起，也是認識典藏的趣味入口。",
+      "evidence": ["酸菜白肉鍋"],
+      "recordId": "Attraction_379000000A_000019",
+      "sourceUrl": "https://media.taiwan.net.tw/zh-tw/portal/travel/details/attraction_379000000a_000019",
+      "attribution": "交通部觀光署景點資料集（記錄提供單位：臺北市政府）；政府資料開放授權條款第1版；文字摘要改寫。",
+      "provider": "交通部觀光署景點資料集（記錄提供單位：臺北市政府）",
+      "datasetUrl": "https://data.gov.tw/dataset/7777",
+      "downloadedAt": "2026-10-02",
+      "recordUpdatedAt": "2026-05-20T11:55:06+08:00"
+    },
+    {
+      "id": "tourism-gardens",
+      "kind": "fact",
+      "title": "冷知識｜故宮左右還有園林",
+      "lines": [
+        "觀光署介紹指出，院區左側有至善園、右側有至德園。",
+        "除了欣賞文物，也能了解故宮的園林景觀。"
+      ],
+      "detail": "觀光署介紹中的至善園，是仿宋代建築的庭園，設有池與涼亭；至德園則有古典圓拱門及蓮荷池。園林與典藏展覽一起，構成故宮多樣的文化景觀。入園資訊請查官方當期公告。",
+      "evidence": ["左側為至善園", "右側為至德園"],
+      "recordId": "Attraction_379000000A_000019",
+      "sourceUrl": "https://media.taiwan.net.tw/zh-tw/portal/travel/details/attraction_379000000a_000019",
+      "attribution": "交通部觀光署景點資料集（記錄提供單位：臺北市政府）；政府資料開放授權條款第1版；文字摘要改寫。",
+      "provider": "交通部觀光署景點資料集（記錄提供單位：臺北市政府）",
+      "datasetUrl": "https://data.gov.tw/dataset/7777",
+      "downloadedAt": "2026-10-02",
+      "recordUpdatedAt": "2026-05-20T11:55:06+08:00"
     }
   ],
   "events": [
@@ -127,6 +1084,87 @@
       "endDate": "2028-09-10",
       "location": "北部院區 第一展覽館 304",
       "url": "https://www.npm.gov.tw/Exhibition-Content.aspx?sno=04014553&l=1"
+    },
+    {
+      "id": "dragon-sutra",
+      "title": "《龍藏經》：皇權・信仰・藝術的盛世交響 (I) (II)",
+      "startDate": "2026-05-09",
+      "endDate": "2026-11-08",
+      "location": "北部院區 第一展覽館 103、104",
+      "url": "https://www.npm.gov.tw/Exhibition-Content.aspx?sno=04014505&l=1&type=&cat=",
+      "kind": "exhibition"
+    },
+    {
+      "id": "red-chamber",
+      "title": "看得見的紅樓夢",
+      "startDate": "2024-05-17",
+      "endDate": "2027-08-15",
+      "location": "北部院區 第一展覽館 203",
+      "url": "https://www.npm.gov.tw/Exhibition-Content.aspx?sno=04013668&l=1&type=&cat=",
+      "kind": "exhibition"
+    },
+    {
+      "id": "inkstones",
+      "title": "愛硯成痴特展",
+      "startDate": "2023-09-28",
+      "endDate": "2027-05-25",
+      "location": "北部院區 第一展覽館 303",
+      "url": "https://www.npm.gov.tw/Exhibition-Content.aspx?sno=04013438&l=1&type=&cat=",
+      "kind": "exhibition"
+    },
+    {
+      "id": "activity-04014652",
+      "title": "2026 故宮之夜—百駿奔騰・嗨翻故宮",
+      "startDate": "2026-12-12",
+      "endDate": "2026-12-12",
+      "location": "北部院區（場地、場次及報名請查官方頁面）",
+      "url": "https://www.npm.gov.tw/Articles.aspx?sno=04014652&l=1&type=1&cat=06,02,04",
+      "kind": "activity"
+    },
+    {
+      "id": "activity-04014644",
+      "title": "2026 KiSS SCiENCE 認識文物科學鑑識與文物保存",
+      "startDate": "2026-11-07",
+      "endDate": "2026-11-07",
+      "location": "北部院區（場地、場次及報名請查官方頁面）",
+      "url": "https://www.npm.gov.tw/Articles.aspx?sno=04014644&l=1&type=1&cat=06,02,04",
+      "kind": "activity"
+    },
+    {
+      "id": "activity-04014650",
+      "title": "「物華再現：文物保存修復」特展專人導覽",
+      "startDate": "2026-10-25",
+      "endDate": "2026-12-27",
+      "location": "北部院區（場地、場次及報名請查官方頁面）",
+      "url": "https://www.npm.gov.tw/Articles.aspx?sno=04014650&l=1&type=1&cat=06,02,04",
+      "kind": "activity"
+    },
+    {
+      "id": "activity-04014614",
+      "title": "故宮遊藝思─學子嗨FUN參訪北部院區",
+      "startDate": "2026-10-20",
+      "endDate": "2026-12-04",
+      "location": "北部院區（場地、場次及報名請查官方頁面）",
+      "url": "https://www.npm.gov.tw/Articles.aspx?sno=04014614&l=1&type=1&cat=06,02,04",
+      "kind": "activity"
+    },
+    {
+      "id": "activity-04014654",
+      "title": "「獨具慧眼：美感原則與繪畫欣賞」專題講座",
+      "startDate": "2026-10-14",
+      "endDate": "2026-10-14",
+      "location": "北部院區（場地、場次及報名請查官方頁面）",
+      "url": "https://www.npm.gov.tw/Articles.aspx?sno=04014654&l=1&type=1&cat=06,02,04",
+      "kind": "activity"
+    },
+    {
+      "id": "activity-04014628",
+      "title": "「匯流1950：新入藏文物風華」特展專人導覽",
+      "startDate": "2026-09-20",
+      "endDate": "2026-10-18",
+      "location": "北部院區（場地、場次及報名請查官方頁面）",
+      "url": "https://www.npm.gov.tw/Articles.aspx?sno=04014628&l=1&type=1&cat=06,02,04",
+      "kind": "activity"
     }
   ]
 }
