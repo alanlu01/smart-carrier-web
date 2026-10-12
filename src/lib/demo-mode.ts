@@ -13,6 +13,7 @@ export type DemoLocation = {
   floor: string;
   x: number;
   y: number;
+  yaw?: number;
 };
 
 export type DemoSlotStatus = "available" | "empty" | "charging" | "rented";

@@ -127,6 +127,45 @@ export function listLocations(): Promise<ApiLocation[]> {
   return request("/api/v1/locations");
 }
 
+export type LocationInput = {
+  name: string;
+  description: string | null;
+  floor: string;
+  x: number;
+  y: number;
+  yaw: number;
+};
+
+export function createLocation(
+  input: LocationInput & { code: string },
+  adminToken: string,
+): Promise<ApiLocation> {
+  return request("/api/v1/admin/locations", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify(input),
+  });
+}
+
+export function editLocation(
+  code: string,
+  input: LocationInput,
+  adminToken: string,
+): Promise<ApiLocation> {
+  return request(`/api/v1/admin/locations/${encodeURIComponent(code)}`, {
+    method: "PATCH",
+    headers: { Authorization: `Bearer ${adminToken}` },
+    body: JSON.stringify(input),
+  });
+}
+
+export function deleteLocation(code: string, adminToken: string): Promise<{ ok: boolean }> {
+  return request(`/api/v1/admin/locations/${encodeURIComponent(code)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${adminToken}` },
+  });
+}
+
 export function getRobotStatus(robotId = "R1"): Promise<ApiRobotStatus> {
   return request(`/api/v1/robots/${encodeURIComponent(robotId)}/status`);
 }

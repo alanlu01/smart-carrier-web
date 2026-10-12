@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./tests",
-  testMatch: "venue-ui.spec.ts",
+  testMatch: ["venue-ui.spec.ts", "admin-locations.spec.ts"],
   workers: 1,
   reporter: "list",
   use: {
@@ -18,6 +18,6 @@ export default defineConfig({
           port: 5173,
           env: { VITE_API_BASE_URL: "http://127.0.0.1:8765" },
         },
-        { command: `"${process.env.MOCK_PYTHON || "python"}" tests/mock_api.py`, port: 8765 },
+        { command: `"${process.env.MOCK_PYTHON || "python3"}" tests/mock_api.py`, port: 8765 },
       ],
 });

@@ -764,9 +764,7 @@ function CallPage() {
             </>
           )}
         </div>
-        {showVenueTicker && (
-          <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />
-        )}
+        {showVenueTicker && <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />}
         {!rich && !knowledgeOpen && view === "home" && (
           <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-sm">
             <VenueKnowledgeEntry

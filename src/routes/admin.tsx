@@ -1,3 +1,4 @@
+import { LocationsPanel } from "@/components/admin-locations";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
@@ -36,16 +37,13 @@ import {
   setDemoRobotMode,
   setDemoTaskStatus,
   subscribeDemoState,
-  updateDemoState,
   robotModeLabel,
-  type DemoLocation,
   type DemoRobotMode,
   type DemoState,
 } from "@/lib/demo-mode";
 import {
   Bot,
   ArrowLeft,
-  Plus,
   Trash2,
   MapPin,
   QrCode,
@@ -179,7 +177,13 @@ function AdminPage() {
                 onSessionExpired={expireSession}
               />
             )}
-            {tab === "locations" && <LocationsPanel demoMode={Boolean(demoMode)} />}
+            {tab === "locations" && (
+              <LocationsPanel
+                demoMode={Boolean(demoMode)}
+                adminToken={adminToken}
+                onSessionExpired={expireSession}
+              />
+            )}
             {tab === "qr" && <QRPanel demoMode={Boolean(demoMode)} />}
           </>
         )}
@@ -1050,173 +1054,6 @@ function StatusBadge({ status, queued }: { status: Task["status"]; queued?: bool
       <s.Icon className="h-3 w-3" />
       {tr(s.label)}
     </span>
-  );
-}
-
-function LocationsPanel({ demoMode }: { demoMode: boolean }) {
-  const [locs, setLocs] = useState<Location[] | null>(null);
-  const [code, setCode] = useState("");
-  const [name, setName] = useState("");
-  const [desc, setDesc] = useState("");
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const reload = useCallback(async () => {
-    if (demoMode) {
-      setLocs(getDemoState().locations as Location[]);
-      return;
-    }
-    try {
-      setLocs(await listLocations());
-      setLoadError(null);
-    } catch {
-      setLocs([]);
-      setLoadError(tr("無法載入地點資料。"));
-    }
-  }, [demoMode]);
-  useEffect(() => {
-    reload();
-    if (demoMode) return subscribeDemoState(reload);
-  }, [demoMode, reload]);
-
-  async function add(e: React.FormEvent) {
-    e.preventDefault();
-    if (!code.trim() || !name.trim()) return;
-    if (demoMode) {
-      const nextCode = code.trim().toUpperCase();
-      updateDemoState((state) => {
-        if (state.locations.some((item) => item.code === nextCode)) return;
-        state.locations.push({
-          code: nextCode,
-          name: name.trim(),
-          description: desc.trim(),
-          floor: "1F",
-          x: 0,
-          y: 0,
-        });
-      });
-      setCode("");
-      setName("");
-      setDesc("");
-      return;
-    }
-    return;
-  }
-  async function remove(c: string) {
-    if (!confirm(tr("刪除地點 {{code}}？", { code: c }))) return;
-    if (demoMode) {
-      updateDemoState((state) => {
-        state.locations = state.locations.filter((location) => location.code !== c);
-      });
-      return;
-    }
-    return;
-  }
-
-  return (
-    <div className="grid gap-6 md:grid-cols-[1fr_360px]">
-      <div
-        className="overflow-hidden rounded-2xl border border-border bg-card"
-        style={{ boxShadow: "var(--shadow-card)" }}
-      >
-        <div className="border-b border-border p-4">
-          <h2 className="font-semibold">{tr("已註冊地點")}</h2>
-        </div>
-        {loadError && (
-          <div className="border-b border-border px-4 py-3 text-sm text-destructive">
-            {loadError}
-          </div>
-        )}
-        {!locs ? (
-          <div className="flex justify-center py-12 text-muted-foreground">
-            <Loader2 className="h-5 w-5 animate-spin" />
-          </div>
-        ) : locs.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">
-            {tr("尚未新增地點")}
-          </div>
-        ) : (
-          <div className="divide-y divide-border">
-            {locs.map((l) => (
-              <div key={l.code} className="flex items-center gap-4 p-4">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 font-mono text-sm font-bold text-primary">
-                  {l.code}
-                </div>
-                <div className="flex-1">
-                  <div className="font-medium">{tr(l.name)}</div>
-                  {l.description && (
-                    <div className="text-xs text-muted-foreground">{tr(l.description)}</div>
-                  )}
-                </div>
-                {demoMode && (
-                  <button
-                    onClick={() => remove(l.code)}
-                    className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {demoMode ? (
-        <form
-          onSubmit={add}
-          className="h-fit rounded-2xl border border-border bg-card p-5"
-          style={{ boxShadow: "var(--shadow-card)" }}
-        >
-          <h2 className="font-semibold">{tr("新增地點")}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{tr("地點代碼會嵌入 QR Code。")}</p>
-          <div className="mt-4 space-y-3">
-            <div>
-              <label className="text-xs font-medium">{tr("代碼（英數字）")}</label>
-              <input
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="A1"
-                className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm uppercase outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium">{tr("名稱")}</label>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder={tr("A 區入口")}
-                className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium">{tr("說明（可選）")}</label>
-              <input
-                value={desc}
-                onChange={(e) => setDesc(e.target.value)}
-                placeholder={tr("主要入口大廳")}
-                className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary py-2.5 text-sm font-semibold text-primary-foreground"
-          >
-            <Plus className="h-4 w-4" /> {tr("新增")}
-          </button>
-        </form>
-      ) : (
-        <div
-          className="h-fit rounded-2xl border border-border bg-card p-5"
-          style={{ boxShadow: "var(--shadow-card)" }}
-        >
-          <h2 className="font-semibold">{tr("正式地點管理")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {tr("正式地點為導航資料，新增或刪除需要管理員驗證；公開網頁目前僅提供檢視。")}
-          </p>
-        </div>
-      )}
-    </div>
   );
 }
 

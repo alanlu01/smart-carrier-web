@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:tourism:ui": "playwright test",
-    "test:venue:ui": "playwright test"
+    "test:venue:ui": "playwright test",
+    "test:admin:ui": "playwright test admin-locations.spec.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
