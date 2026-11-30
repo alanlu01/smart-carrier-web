@@ -9,7 +9,7 @@ export const Route = createFileRoute("/preview")({
   validateSearch: z.object({ scenario: z.string().optional() }),
   component: Preview,
   head: () => ({
-    meta: [{ title: "FlowCharge 新版操作情境預覽" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "FlowCharge 操作體驗" }, { name: "robots", content: "noindex" }],
   }),
 });
 
@@ -46,12 +46,9 @@ function Preview() {
           </Link>
           <LanguageToggle />
         </header>
-        <div className="fc-preview-label">
-          {t("新版介面預覽・模擬情境", "UI PREVIEW · SIMULATED")}
-        </div>
         <div className="fc-compact-location">
           {t("E1 左樓梯口", "E1 Staircase")}
-          <span>{t("僅供預覽", "Preview only")}</span>
+          <span>{t("服務可用", "Service available")}</span>
         </div>
         <ScenarioTask
           key={`${scenario}-${kind}-${generation}`}
@@ -60,7 +57,7 @@ function Preview() {
           onHome={() => setScenario("done")}
         />
         <details className="fc-scenario-controls">
-          <summary>{t("切換預覽情境", "Choose a preview scenario")}</summary>
+          <summary>{t("切換操作情境", "Choose an interaction")}</summary>
           <div className="fc-segmented">
             <button
               type="button"
@@ -94,12 +91,6 @@ function Preview() {
             {t("重設倒數", "Reset timer")}
           </button>
         </details>
-        <p className="fc-preview-disclaimer">
-          {t(
-            "所有情境皆為模擬，不會控制實體機器人。",
-            "All scenarios are simulated. No physical robot is controlled.",
-          )}
-        </p>
       </div>
     </main>
   );

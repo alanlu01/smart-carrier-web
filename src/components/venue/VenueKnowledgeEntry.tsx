@@ -12,13 +12,16 @@ export function VenueKnowledgeEntry({
   const { language } = useLanguage();
   const t = (zh: string, en: string) => (language === "en" ? en : zh);
   return (
-    <section aria-label={t("場域知識庫入口", "Venue knowledge library entry")}>
+    <section
+      className="fc-knowledge-entry"
+      aria-label={t("場域知識庫入口", "Venue knowledge library entry")}
+    >
       <h2 className="flex items-center gap-2 text-base font-bold">
         <BookOpen className="h-5 w-5 text-emerald-700" />
         {t("場域知識庫", "Venue knowledge library")}
       </h2>
-      <p className="mt-1 text-xs text-muted-foreground" lang="zh-Hant">
-        {venue.name} · {venue.subtitle}
+      <p className="mt-1 text-xs text-muted-foreground">
+        {t(venue.shortName, "Exhibitions · collections · stories")}
       </p>
       <div className="mt-3 grid grid-cols-3 gap-2">
         {(["events", "artifact", "fact"] as const).map((topic) => (

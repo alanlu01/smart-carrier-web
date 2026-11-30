@@ -2,6 +2,7 @@
 @source "../src";
 @import "tw-animate-css";
 @import "./preview-design.css";
+@import "./product-theme.css";
 
 @custom-variant dark (&:is(.dark *));
 

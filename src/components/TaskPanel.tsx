@@ -170,13 +170,7 @@ export function TaskPanel(p: TaskPanelProps) {
                 <strong data-testid="action-countdown">{time}</strong>
               </div>
             </div>
-            <div
-              className="fc-slot-row"
-              aria-label={t(
-                "槽位編號示意，請核對實機標籤",
-                "Slot numbers; match the labels on the robot",
-              )}
-            >
+            <div className="fc-slot-row" aria-label={t("槽位編號", "Slot numbers")}>
               {[1, 2, 3].map((slot) => (
                 <div key={slot} className={slot === p.slot ? "fc-slot is-selected" : "fc-slot"}>
                   <span>{slot}</span>
@@ -185,10 +179,7 @@ export function TaskPanel(p: TaskPanelProps) {
               ))}
             </div>
             <p className="fc-operation-note">
-              {t(
-                "請核對機器人上的槽位編號；操作後等候自動確認。",
-                "Match the number on the robot. Wait for automatic confirmation after handling.",
-              )}
+              {t("操作完成後，系統會自動確認。", "The system confirms your action automatically.")}
             </p>
           </div>
         )}
@@ -286,15 +277,7 @@ export function TaskPanel(p: TaskPanelProps) {
           >
             {tr("取消任務")}
           </button>
-        ) : (
-          <p className="fc-safe-note">
-            <ShieldCheck size={16} />
-            {t(
-              "任務由機器人確認，請依畫面指示操作。",
-              "The robot confirms task progress. Follow the on-screen instructions.",
-            )}
-          </p>
-        )}
+        ) : null}
         <details className="fc-task-history">
           <summary>
             {t("查看任務詳情與歷程", "Task details and history")}

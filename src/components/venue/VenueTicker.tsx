@@ -47,10 +47,10 @@ export function VenueTicker({
   return (
     <section
       aria-label={t("場域小知識輪播", "Venue facts rotation")}
-      className="mt-4 rounded-2xl border border-emerald-200 bg-white p-4"
+      className="fc-venue-ticker mt-4 rounded-2xl border border-emerald-200 bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="flex items-center gap-1 text-xs font-bold text-emerald-800">
+        <p className="fc-ticker-heading flex items-center gap-1 text-xs font-bold text-emerald-800">
           <BookOpen className="h-4 w-4" />
           <span lang="zh-Hant">{venue.shortName}</span> · {t("場域小知識", "Venue discoveries")}
         </p>

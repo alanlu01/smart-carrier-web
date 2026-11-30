@@ -17,7 +17,6 @@ import {
   Zap,
 } from "lucide-react";
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
-import { PREVIEW_ONLY } from "@/lib/preview";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 
@@ -109,11 +108,19 @@ export function LandingPage() {
           </Link>
           <div className="fc-nav-actions">
             <button type="button" onClick={() => scrollTo("experience")} className="fc-nav-link">
-              {t("服務體驗", "Experience")}
+              {t("服務介紹", "Services")}
             </button>
             <Link to="/preview" search={{ scenario: "serving" }} className="fc-nav-link">
-              {t("操作預覽", "UI preview")}
+              {t("操作體驗", "Interactive experience")}
             </Link>
+            <a
+              className="fc-nav-link"
+              href="https://alanlu01.github.io/smart-carrier-web/#/admin"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {t("管理後台", "Management console")}
+            </a>
             <LanguageToggle light />
           </div>
         </nav>
@@ -130,8 +137,8 @@ export function LandingPage() {
             </h1>
             <p>
               {t(
-                "從行動電源借還、室內導引，到認識場域的每個故事。掃描服務點，讓服務來到您附近。",
-                "Power bank sharing, indoor guidance and stories worth discovering. Scan a service point and bring service closer.",
+                "從行動電源借還、室內導引，到認識場域的每個故事。掃描服務點，讓服務來找您。",
+                "Power bank sharing, indoor guidance and stories worth discovering. Scan a service point and let service come to you.",
               )}
             </p>
             <div className="fc-hero-buttons">
@@ -151,7 +158,6 @@ export function LandingPage() {
               >
                 <CirclePlay size={21} />
                 {t("觀看介紹", "Watch the film")}
-                <span>2:47</span>
               </button>
             </div>
             <div className="fc-hero-proof">
@@ -209,11 +215,9 @@ export function LandingPage() {
           </div>
         </section>
         <div className="fc-hero-ribbon">
-          <span>{PREVIEW_ONLY ? t("新版獨立預覽", "NEW DESIGN PREVIEW") : "FLOWCHARGE"}</span>
+          <span>FlowCharge · {t("智慧場域服務", "Smart venue services")}</span>
           <span>
-            {PREVIEW_ONLY
-              ? t("模擬體驗・不控制實體機器人", "Simulated experience · no physical robot control")
-              : t("能源共享・場域導引・知識推廣", "Power sharing · indoor guidance · discovery")}
+            {t("能源共享・場域導引・知識推廣", "Power sharing · indoor guidance · discovery")}
           </span>
         </div>
       </div>
@@ -221,13 +225,10 @@ export function LandingPage() {
         <div className="fc-section-title">
           <div>
             <p className="fc-eyebrow">{t("從一個需求開始", "MADE FOR YOUR VISIT")}</p>
-            <h2>{t("讓參訪，少一點奔波。", "More exploring. Less running around.")}</h2>
+            <h2>{t("讓行程，少一點奔波。", "More exploring. Less running around.")}</h2>
           </div>
           <p>
-            {t(
-              "同一個服務入口，照顧旅途中不同的需要。",
-              "One service point for the little things that make a visit easier.",
-            )}
+            {t("同一個服務入口，照顧旅途中不同的需要。", "One service point. Every travel need.")}
           </p>
         </div>
         <div className="fc-story-grid">
@@ -263,12 +264,7 @@ export function LandingPage() {
               <br />
               {t("到身邊的實體服務。", "to a service beside you.")}
             </h2>
-            <p>
-              {t(
-                "透過專案影片認識 FlowCharge 的設計與服務。點擊播放，觀看完整 2 分 47 秒介紹。",
-                "Meet the project, its design and its service. Play the full 2 minute 47 second introduction.",
-              )}
-            </p>
+            <p>{t("觀看完整功能介紹。", "Watch the full feature introduction.")}</p>
             <div className="fc-film-facts">
               <span>
                 <Check size={17} />
@@ -310,7 +306,7 @@ export function LandingPage() {
                 </span>
                 <span className="fc-video-label">
                   FlowCharge
-                  <span>{t("設計示意 · 專案影片 02:47", "DESIGN VISUAL · FILM 02:47")}</span>
+                  <span>{t("完整功能介紹", "FEATURE INTRODUCTION")}</span>
                 </span>
               </button>
             )}
@@ -345,8 +341,8 @@ export function LandingPage() {
             <h3>{t("換個場域，延伸服務", "Adapt to another venue")}</h3>
             <p>
               {t(
-                "內容可換資料；實機部署另需建圖與安全校正。",
-                "Swap content datasets; physical deployment needs mapping and safety calibration.",
+                "結合場域地圖、服務點與專屬內容，提供對應服務。",
+                "Venue maps, service points and dedicated content bring services to each space.",
               )}
             </p>
           </article>
@@ -358,8 +354,8 @@ export function LandingPage() {
           <h2>{t("從您的手機開始。", "Start with your phone.")}</h2>
           <p>
             {t(
-              "選擇服務，或切換操作情境，看看新的手機介面。",
-              "Try a service or choose a scenario to explore the new mobile interface.",
+              "選擇需要的服務，或體驗不同階段的操作。",
+              "Choose a service or explore the different stages of an interaction.",
             )}
           </p>
         </div>
@@ -377,28 +373,26 @@ export function LandingPage() {
             search={{ scenario: "serving" }}
             className="fc-button fc-button-outline"
           >
-            {t("切換操作情境", "Explore UI scenarios")}
+            {t("操作體驗", "Interactive experience")}
           </Link>
         </div>
       </section>
       <footer className="fc-site-footer">
         <span>FlowCharge · {t("智慧場域服務", "Smart venue services")}</span>
         <div>
-          <Link to="/admin" search={{ demo: true }}>
-            {t("Demo 管理後台", "Demo console")}
-          </Link>
-          {!PREVIEW_ONLY && (
-            <Link to="/call" search={{ location: "E1" }}>
-              {t("正式服務", "Live service")}
-            </Link>
-          )}
-          {!PREVIEW_ONLY && <Link to="/admin">{t("正式管理後台", "Live console")}</Link>}
           <a
-            href="https://alanlu01.github.io/smart-carrier-web/"
+            href="https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {t("現有正式版", "Current live site")} ↗
+            {t("管理體驗", "Management experience")}
+          </a>
+          <a
+            href="https://alanlu01.github.io/smart-carrier-web/#/admin"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {t("管理後台", "Management console")}
           </a>
         </div>
       </footer>

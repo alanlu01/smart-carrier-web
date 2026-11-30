@@ -97,7 +97,6 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (PREVIEW_ONLY) throw new ApiError("Preview builds use simulated data only", 0);
-  if (PREVIEW_ONLY) throw new ApiError("Preview builds use simulated data only", 0);
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
   if (init?.body) headers.set("Content-Type", "application/json");

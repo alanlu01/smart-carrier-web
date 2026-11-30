@@ -590,17 +590,12 @@ function CallPage() {
       : liveSlotsHealthy
         ? robotStatus!.slots.filter((slot) => usableSlot(slot) && slot.status === "empty").length
         : 0;
-  const disabledSlots = demoMode
-    ? []
-    : (robotStatus?.slots ?? []).filter((slot) => !slot.enabled).map((slot) => slot.slot);
-  const robotBattery = demoMode ? demoState?.robot.battery : robotStatus?.battery;
-  const robotBatteryText = robotBattery == null ? "—" : `${Math.round(robotBattery)}%`;
   const robotStateText = demoMode
-    ? (demoState?.robot.lastEvent ?? "車況載入中")
+    ? (demoState?.robot.lastEvent ?? "服務狀態載入中")
     : robotStatusUnavailable
-      ? "車況無法連線"
+      ? "服務暫時無法連線"
       : !robotStatus
-        ? "車況載入中"
+        ? "服務狀態載入中"
         : !robotStatus.online
           ? "機器人離線"
           : !liveSlotsHealthy
@@ -639,11 +634,6 @@ function CallPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {demoMode && (
-              <span className="rounded-full bg-amber-300/25 px-2 py-1 text-[10px] font-bold text-amber-50">
-                DEMO
-              </span>
-            )}
             <LanguageToggle light />
           </div>
         </div>
@@ -659,25 +649,20 @@ function CallPage() {
         </div>
         {!rich && loc && (
           <div className="fc-availability" aria-label={tr("設備狀態")}>
-            <span>
-              <BatteryCharging size={18} />
-              {tr("可租借")} <b>{availableBanks.length}</b>
-            </span>
-            <span>
-              <PackageOpen size={18} />
-              {tr("可歸還槽")} <b>{emptySlots}</b>
-            </span>
-            <details>
-              <summary>{tr("車況")}</summary>
-              <div>
-                FlowBot #01 · {tr("電量")} {robotBatteryText}
-                {disabledSlots.length > 0 && (
-                  <p>
-                    {tr("停用槽位")} {disabledSlots.join("、")}
-                  </p>
-                )}
-              </div>
-            </details>
+            <div className="fc-stat fc-stat-rent" data-testid="availability-rent">
+              <BatteryCharging size={22} />
+              <span>
+                <small>{tr("可租借")}</small>
+                <b>{availableBanks.length}</b>
+              </span>
+            </div>
+            <div className="fc-stat fc-stat-return" data-testid="availability-return">
+              <PackageOpen size={22} />
+              <span>
+                <small>{tr("可歸還槽")}</small>
+                <b>{emptySlots}</b>
+              </span>
+            </div>
           </div>
         )}
 
@@ -710,7 +695,6 @@ function CallPage() {
                 setView("ai");
                 setAiOpen(true);
               }}
-              availableCount={availableBanks.length}
             />
           ) : (
             <>
@@ -779,14 +763,11 @@ function CallPage() {
         {showVenueTicker && !rich && (
           <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />
         )}
-        {showVenueTicker && rich && (
-          <details className="fc-waiting-story">
-            <summary>{tr("等候時，讀一則場域故事")}</summary>
-            <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />
-          </details>
+        {showVenueTicker && rich && !knowledgePaused && (
+          <VenueTicker venue={activeVenue} priorityPaused={false} />
         )}
         {!rich && !knowledgeOpen && view === "home" && (
-          <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-sm">
+          <div className="fc-knowledge-card">
             <VenueKnowledgeEntry
               venue={activeVenue}
               onOpen={(selected) => openKnowledge(true, selected)}
@@ -831,11 +812,9 @@ function CallPage() {
 function HomeCards({
   onOpen,
   onOpenAI,
-  availableCount,
 }: {
   onOpen: (v: View) => void;
   onOpenAI: () => void;
-  availableCount: number;
 }) {
   const { language } = useLanguage();
   const t = (zh: string, en: string) => (language === "en" ? en : zh);
@@ -845,8 +824,8 @@ function HomeCards({
       icon: BatteryCharging,
       title: "租借行動電源",
       en: "Rent a power bank",
-      description: `可借 ${availableCount} 顆`,
-      english: `${availableCount} available`,
+      description: "隨時補充電力",
+      english: "Power for your visit",
       tint: "indigo",
     },
     {
@@ -881,8 +860,8 @@ function HomeCards({
       icon: Coffee,
       title: "飲料與零食",
       en: "Drinks & snacks",
-      description: "配送功能展示",
-      english: "Delivery demo",
+      description: "選購飲品與點心",
+      english: "Choose a refreshment",
       tint: "amber",
     },
     {
@@ -897,7 +876,7 @@ function HomeCards({
   ];
   return (
     <div className="fc-home-services">
-      <p className="fc-eyebrow">{t("讓服務來到您附近", "SERVICE, CLOSER TO YOU")}</p>
+      <p className="fc-eyebrow">{t("讓服務來找您", "SERVICE COMES TO YOU")}</p>
       <h1>{t("您好，需要什麼服務？", "How can we help?")}</h1>
       <p className="fc-home-intro">
         {t("選擇服務，接下來交給 FlowCharge。", "Choose a service. FlowCharge takes it from here.")}

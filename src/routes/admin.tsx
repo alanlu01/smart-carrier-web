@@ -72,7 +72,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/admin")({
   validateSearch: searchSchema,
-  component: AdminPage,
+  component: AdminEntry,
   head: () => ({
     meta: [
       { title: "管理後台 — RoboCall" },
@@ -152,6 +152,18 @@ function TaskProgressSummary({ task }: { task: Task }) {
       {task.result_note && <div>{tr(task.result_note)}</div>}
     </div>
   );
+}
+
+function AdminEntry() {
+  const { demo } = Route.useSearch();
+  useEffect(() => {
+    if (PREVIEW_ONLY)
+      window.location.replace(
+        `https://alanlu01.github.io/smart-carrier-web/#/admin${demo === false ? "" : "?demo=true"}`,
+      );
+  }, [demo]);
+  if (PREVIEW_ONLY) return <div className="p-6">{tr("開啟管理後台")}</div>;
+  return <AdminPage />;
 }
 
 function AdminPage() {

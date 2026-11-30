@@ -635,11 +635,6 @@
   margin-top: 10px;
   box-shadow: 0 16px 45px -20px #143c782c;
 }
-.fc-main-card .text-xs,
-.fc-main-card .text-sm {
-  font-size: 16px;
-  line-height: 1.55;
-}
 .fc-home-services h1 {
   font-size: 26px;
   font-weight: 800;

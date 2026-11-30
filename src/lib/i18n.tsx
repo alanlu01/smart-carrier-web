@@ -8,6 +8,14 @@ const STORAGE_KEY = storageKey("smart-carrier-language");
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
+  ["服務可用", "Service available"],
+  ["服務狀態載入中", "Loading service status"],
+  ["服務暫時無法連線", "Service temporarily unavailable"],
+  ["任務追蹤", "Task tracking"],
+  ["設備狀態", "Availability"],
+  ["讓服務來找您", "Service comes to you"],
+  ["等候時，讀一則場域故事", "Discover a venue story while waiting"],
+
   ["智慧場域服務", "Smart venue services"],
   ["場域知識庫", "Venue knowledge library"],
   [
