@@ -106,6 +106,8 @@ for (const scenario of [
     await page.goto(`./#/preview?scenario=${scenario}`);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByTestId("slot-instruction")).toHaveCount(0);
+    if (scenario === "moving") await expect(page.locator(".fc-travel")).toBeVisible();
+    else await expect(page.locator(".fc-travel")).toHaveCount(0);
     if (scenario === "done") {
       await expect(page.getByRole("heading", { name: "歸還完成" })).toBeVisible();
       await expect(page.getByRole("button", { name: "返回首頁", exact: true })).toBeInViewport();

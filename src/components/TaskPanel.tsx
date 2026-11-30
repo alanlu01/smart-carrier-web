@@ -220,7 +220,7 @@ export function TaskPanel(p: TaskPanelProps) {
             {p.unverifiedSlots.join("、")}
           </div>
         )}
-        {!p.finished && !p.action && !p.connectionLost && (
+        {!p.finished && p.stage === 2 && !p.action && !p.connectionLost && (
           <div className="fc-travel" aria-hidden="true">
             <span className="fc-route-dot" />
             <span className="fc-route-line" />
