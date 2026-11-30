@@ -449,6 +449,14 @@ function CustomerPage() {
   }, [demoMode, scenario, scenarioKind, loc, scenarioVersion]);
 
   useEffect(() => {
+    if (!demoMode || !demoState || !scenarioTaskId.current) return;
+    if (!getDemoState().tasks.some((task) => task.id === scenarioTaskId.current)) {
+      scenarioTaskId.current = null;
+      if (scenario) void navigate({ search: (previous) => ({ ...previous, scenario: undefined }) });
+    }
+  }, [demoMode, demoState, scenario, navigate]);
+
+  useEffect(() => {
     if (demoMode) {
       setRobotStatus(null);
       setRobotStatusUnavailable(false);

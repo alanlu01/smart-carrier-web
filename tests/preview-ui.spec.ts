@@ -519,6 +519,10 @@ test("Demo backend configures slots and resets the customer in another tab witho
   admin.once("dialog", (d) => d.accept());
   await admin.getByRole("button", { name: "重設 Demo", exact: true }).click();
   await expect(page.locator(".fc-service-tile")).toHaveCount(6);
+  await expect(page).not.toHaveURL(/scenario=/);
+  await page.reload();
+  await expect(page.locator(".fc-service-tile")).toHaveCount(6);
+  await expect(page.getByTestId("slot-instruction")).toHaveCount(0);
   await admin.getByLabel("槽位 1", { exact: true }).selectOption("empty");
   await expect(page.getByTestId("availability-rent").locator("b")).toHaveText("1");
   await expect(page.getByTestId("availability-return").locator("b")).toHaveText("2");
