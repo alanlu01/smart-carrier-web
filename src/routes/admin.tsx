@@ -27,6 +27,8 @@ import {
   taskProgressLabel,
   isTerminal,
   canOfferForceFinalize,
+  deadlineSeconds,
+  powerBankAction,
 } from "@/lib/live-state";
 import { LanguageToggle, tr, useLanguage } from "@/lib/i18n";
 import {
@@ -95,15 +97,61 @@ type Task = Pick<
       ApiTask,
       | "progress_state"
       | "progress_message"
+      | "task_type"
       | "expected_slot"
       | "changed_slot"
       | "changed_slots"
+      | "action_ready"
+      | "unverified_slots"
       | "warning"
       | "result_note"
       | "action_deadline"
     >
   >;
 type Location = { code: string; name: string; description: string | null };
+
+function TaskProgressSummary({ task }: { task: Task }) {
+  const active = !isTerminal(task.status) && !task.cancel_requested_at;
+  const slotTask = task.task_type === "borrow" || task.task_type === "return";
+  const action = slotTask ? powerBankAction(task) : null;
+  const withinDeadline = deadlineSeconds(task.action_deadline) !== 0;
+  const canOperate = action === "operate" && withinDeadline;
+  const changedSlots = task.changed_slots?.length ? task.changed_slots : [task.changed_slot];
+  const knownWrongSlots = changedSlots
+    .filter((slot) => slot != null && !task.unverified_slots?.includes(slot))
+    .join("、");
+  let label = taskProgressLabel({ ...task, progress_state: task.progress_state ?? null });
+  if (action === "preparing") label = "已抵達，準備槽位中，請暫勿取還";
+  if (action === "paused" && task.progress_state !== "verifying_action") label = "槽位操作暫停";
+  const showMessage =
+    active &&
+    (action === "paused" ||
+      (!action && !["result_pending", "result_acked"].includes(task.progress_state ?? "")));
+
+  return (
+    <div className="mt-2 space-y-1 text-xs">
+      <div className="font-semibold text-primary">{tr(label)}</div>
+      {showMessage && task.progress_message && <div>{tr(task.progress_message)}</div>}
+      {canOperate && (
+        <div>
+          {tr("指定槽位")}：{task.expected_slot}
+        </div>
+      )}
+      {action === "restore" && knownWrongSlots && withinDeadline && (
+        <div className="font-bold text-destructive">
+          {tr("請先將 {{slots}} 號槽恢復原狀，等候機器人確認。", { slots: knownWrongSlots })}
+        </div>
+      )}
+      {active && Boolean(task.unverified_slots?.length) && (
+        <div className="text-amber-700">
+          {tr("部分槽位狀態待確認")} · {task.unverified_slots?.join("、")}
+        </div>
+      )}
+      {canOperate && task.warning && <div className="text-amber-700">{tr("操作即將逾時")}</div>}
+      {task.result_note && <div>{tr(task.result_note)}</div>}
+    </div>
+  );
+}
 
 function AdminPage() {
   useLanguage();
@@ -567,34 +615,7 @@ function TasksPanel({
                   <div className="mt-1 font-mono text-xs text-muted-foreground">
                     #{t.id.slice(0, 8).toUpperCase()}
                   </div>
-                  {!demoMode && (
-                    <div className="mt-2 space-y-1 text-xs">
-                      <div className="font-semibold text-primary">
-                        {tr(taskProgressLabel({ ...t, progress_state: t.progress_state ?? null }))}
-                      </div>
-                      {!isTerminal(t.status) && t.progress_message && (
-                        <div>{tr(t.progress_message)}</div>
-                      )}
-                      {!isTerminal(t.status) && t.expected_slot != null && (
-                        <div>
-                          {tr("指定槽位")}：{t.expected_slot}
-                        </div>
-                      )}
-                      {!isTerminal(t.status) && t.progress_state === "wrong_slot" && (
-                        <div className="font-bold text-destructive">
-                          您操作了{" "}
-                          {(t.changed_slots?.length ? t.changed_slots : [t.changed_slot])
-                            .filter(Boolean)
-                            .join("、")}{" "}
-                          號槽，請先恢復，再操作 {t.expected_slot ?? "指定"} 號槽。
-                        </div>
-                      )}
-                      {t.warning && !["done", "failed", "cancelled"].includes(t.status) && (
-                        <div className="text-amber-700">{tr("操作即將逾時")}</div>
-                      )}
-                      {t.result_note && <div>{tr(t.result_note)}</div>}
-                    </div>
-                  )}
+                  {!demoMode && <TaskProgressSummary task={t} />}
                 </div>
                 {demoMode && (
                   <div className="flex flex-wrap items-center gap-2">
@@ -843,12 +864,11 @@ function LiveRobotPanel({
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${slotStatusClass(slot.enabled ? slot.status : "disabled", slot.sensor_ok)}`}
               >
-                {tr(slotStatusLabel(slot.enabled ? slot.status : "disabled", slot.sensor_ok))}
+                {tr(slotStatusLabel(slot))}
               </span>
             </div>
             <div className="mt-2 text-sm font-semibold">{slot.bank_id ?? "—"}</div>
             <div className="mt-1 text-[11px] text-muted-foreground">
-              {tr("電量")} {tr(slotChargeLabel(slot))} ·{" "}
               {slot.voltage === null ? "—" : `${slot.voltage.toFixed(3)} V`} ·{" "}
               {slot.current === null ? "—" : `${slot.current.toFixed(3)} A`}
             </div>
@@ -877,16 +897,9 @@ function liveModeLabel(mode: string) {
   return tr(labels[mode] ?? mode);
 }
 
-function slotStatusLabel(status: ApiRobotStatus["slots"][number]["status"], sensorOk: boolean) {
-  if (status === "disabled") return "維護停用";
-  if (!sensorOk || status === "unknown") return "感測異常";
-  const labels = {
-    empty: "空槽",
-    low: "充電中",
-    ready: "可租借",
-    full: "已充滿",
-  } as const;
-  return labels[status];
+function slotStatusLabel(slot: ApiRobotStatus["slots"][number]) {
+  if (!slot.enabled || slot.status === "disabled") return "維護停用";
+  return usableSlot(slot) ? slotChargeLabel(slot) : "感測異常";
 }
 
 function slotStatusClass(status: ApiRobotStatus["slots"][number]["status"], sensorOk: boolean) {

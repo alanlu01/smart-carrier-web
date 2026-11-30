@@ -14,6 +14,7 @@ test("standalone knowledge: all content, official sources, mobile, English and n
     if (request.url().includes("/api/v1/")) apiRequests.push(request.url());
   });
   page.on("pageerror", (error) => errors.push(error.message));
+  await page.clock.setFixedTime(new Date(`${venue.checkedAt}T12:00:00+08:00`));
   await page.goto("./#/knowledge");
   await expect(page.getByRole("heading", { name: "場域知識庫", exact: true })).toBeVisible();
   await expect(page.getByText("展演資訊查核日期：", { exact: false })).toContainText("2026-10-03");
@@ -239,7 +240,7 @@ test("navigation and FlowCharge rotate facts with knowledge entry only on home",
 
 test("mock navigation and call orders keep facts under task tracker", async ({ page, request }) => {
   test.skip(Boolean(process.env.QA_BASE_URL), "Local mock only");
-  const api = "http://127.0.0.1:8765";
+  const api = `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 8765}`;
   const writes: string[] = [];
   page.on("request", (request) => {
     if (request.method() !== "GET") writes.push(request.url());
@@ -296,7 +297,7 @@ test("mock live order polls during exploration, pauses for actions/sync, survive
   request,
 }) => {
   test.skip(Boolean(process.env.QA_BASE_URL), "Local mock only");
-  const api = "http://127.0.0.1:8765";
+  const api = `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 8765}`;
   const created = await request.post(`${api}/api/v1/orders`, {
     data: { location_code: "E1", task_type: "borrow" },
   });
@@ -338,11 +339,11 @@ test("mock live order polls during exploration, pauses for actions/sync, survive
   await expect(page.getByRole("alertdialog")).toBeVisible();
   await page.getByRole("button", { name: "我知道了" }).click();
   await request.post(`${api}/qa/progress`, { data: { progress_state: "result_pending" } });
-  await expect(page.getByText("操作已完成，正在同步結果，請勿重複操作")).toBeVisible();
+  await expect(page.getByText("請勿重複操作，正在等待雲端確認結果。")).toBeVisible();
   await request.post(`${api}/qa/config`, { data: { orders_offline: true } });
   await expect(page.getByText("連線暫時中斷", { exact: false })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("heading", { name: "操作已完成" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "正在同步訂單結果" })).toBeVisible();
   expect(await page.evaluate(() => sessionStorage.getItem("carrier-active-order"))).toContain(
     order.id,
   );
@@ -353,6 +354,96 @@ test("mock live order polls during exploration, pauses for actions/sync, survive
   await expect(page.getByTestId("venue-tip")).toBeVisible();
   await expect(page).toHaveURL(/location=E1/);
   expect(writes).toEqual([]);
+});
+
+test("streamed slot readiness gates return instructions and waits for a cloud result", async ({
+  page,
+  request,
+}) => {
+  test.skip(Boolean(process.env.QA_BASE_URL), "Local mock only");
+  const api = `http://127.0.0.1:${process.env.MOCK_API_PORT ?? 8765}`;
+  const progress = (data: Record<string, unknown>) => request.post(`${api}/qa/progress`, { data });
+  const created = await request.post(`${api}/api/v1/orders`, {
+    data: { location_code: "E1", task_type: "return" },
+  });
+  const order = await created.json();
+  const polling: string[] = [];
+  page.on("request", (req) => {
+    if (req.url().endsWith(`/orders/${order.id}`)) polling.push(req.url());
+  });
+  await request.post(`${api}/qa/config`, { data: { order_stream: true } });
+  try {
+    await progress({
+      status: "in_progress",
+      progress_state: "arrived",
+      action_ready: true,
+      expected_slot: 1,
+      progress_message: "請將行動電源放入 1 號槽",
+    });
+    await page.addInitScript((order) => {
+      sessionStorage.setItem(
+        "carrier-active-order",
+        JSON.stringify({ db: order, kind: "return", summary: "stream QA" }),
+      );
+    }, order);
+    await page.goto("./#/call?location=E1");
+    const guide = page.getByText("請將行動電源放入 1 號槽", { exact: true });
+    await expect(
+      page.getByRole("heading", { name: "已抵達，準備槽位中，請暫勿取還" }),
+    ).toBeVisible();
+    await expect(guide).toBeHidden();
+
+    await progress({
+      progress_state: "waiting_action",
+      action_ready: true,
+      unverified_slots: [3],
+      seconds: 45,
+    });
+    await expect(guide).toBeVisible();
+    await expect(page.getByText("部分槽位狀態待確認", { exact: false })).toBeVisible();
+    await expect(page.getByText(/操作期限剩餘/)).toBeVisible();
+
+    await progress({
+      progress_state: "waiting_action",
+      action_ready: false,
+      progress_message: "目標槽供電異常，請暫勿操作",
+    });
+    await expect(page.getByText("目標槽供電異常，請暫勿操作")).toBeVisible();
+    await expect(guide).toBeHidden();
+    await expect(page.getByText(/操作期限剩餘/)).toBeHidden();
+    await expect(page.getByText("部分槽位狀態待確認", { exact: false })).toBeHidden();
+
+    await progress({ progress_state: "waiting_action", action_ready: true, unverified_slots: [1] });
+    await expect(page.getByText("部分槽位狀態待確認", { exact: false })).toBeVisible();
+    await expect(guide).toBeHidden();
+
+    await progress({ progress_state: "waiting_action", action_ready: true, unverified_slots: [] });
+    await expect(guide).toBeVisible();
+    await progress({
+      progress_state: "wrong_slot",
+      action_ready: true,
+      changed_slots: [2, 3],
+      unverified_slots: [3],
+    });
+    const wrongSlot = page.getByRole("alertdialog");
+    await expect(wrongSlot.getByText("請先將 2 號槽恢復原狀，等候機器人確認。")).toBeVisible();
+    await expect(guide).toBeHidden();
+    await page.getByRole("button", { name: "我知道了" }).click();
+
+    await progress({ progress_state: "verifying_action", action_ready: true });
+    await expect(page.getByRole("heading", { name: "正在確認實體操作" })).toBeVisible();
+    await expect(guide).toBeHidden();
+    const complete = page.getByRole("heading", { name: "任務完成" });
+    await expect(complete).toBeHidden();
+    await progress({ progress_state: "result_acked", action_ready: true });
+    await expect(page.getByRole("heading", { name: "正在確認訂單結果" })).toBeVisible();
+    await expect(complete).toBeHidden();
+    await progress({ status: "done" });
+    await expect(complete).toBeVisible();
+    expect(polling).toEqual([]);
+  } finally {
+    await request.post(`${api}/qa/config`, { data: { order_stream: false } });
+  }
 });
 
 test("call can explore when rental API is unavailable without switching to Demo", async ({

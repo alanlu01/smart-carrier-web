@@ -7,9 +7,8 @@ export function usableSlot(slot: ApiRobotSlotStatus) {
 export function slotChargeLabel(slot: ApiRobotSlotStatus): string {
   if (!usableSlot(slot)) return "不可用";
   if (slot.status === "low") return "充電中";
-  if (slot.status === "empty") return "0%";
-  if (slot.status === "full") return "100%";
-  return slot.charge == null ? "無法估算" : `${slot.charge}%`;
+  if (slot.status === "empty") return "空槽";
+  return slot.status === "full" ? "推估已充飽" : "推估可租借";
 }
 
 export function isTerminal(status: string) {
@@ -20,6 +19,26 @@ export function deadlineSeconds(deadline: string | null | undefined, now = Date.
   if (!deadline) return null;
   const timestamp = Date.parse(deadline);
   return Number.isFinite(timestamp) ? Math.max(0, Math.ceil((timestamp - now) / 1000)) : null;
+}
+
+export function powerBankAction(
+  task: Pick<ApiTask, "status" | "action_ready" | "unverified_slots"> &
+    Partial<Pick<ApiTask, "progress_state" | "cancel_requested_at" | "expected_slot">>,
+) {
+  if (task.status !== "in_progress" || task.cancel_requested_at) return null;
+  if (task.progress_state === "arrived") return "preparing";
+  if (!["waiting_action", "wrong_slot", "verifying_action"].includes(task.progress_state ?? "")) {
+    return null;
+  }
+  if (
+    task.action_ready === false ||
+    (task.expected_slot != null && task.unverified_slots?.includes(task.expected_slot))
+  ) {
+    return "paused";
+  }
+  if (task.progress_state === "verifying_action") return "verifying";
+  if (task.progress_state === "wrong_slot") return "restore";
+  return task.expected_slot == null ? "preparing" : "operate";
 }
 
 export function taskProgressLabel(
@@ -38,7 +57,7 @@ export function taskProgressLabel(
     waiting_action: "等待取走／放入行動電源",
     wrong_slot: "操作槽位錯誤",
     verifying_action: "正在確認實體操作",
-    result_pending: "操作已完成，正在同步結果",
+    result_pending: "正在同步訂單結果",
     result_acked: "正在確認訂單結果",
     recovery_required: "任務需要安全復原",
   };

@@ -34,6 +34,8 @@ export type ApiTask = {
   expected_slot: number | null;
   changed_slot: number | null;
   changed_slots: number[];
+  action_ready?: boolean | null;
+  unverified_slots?: number[] | null;
   action_deadline: string | null;
   progress_event_id: string | null;
   progress_updated_at: string | null;
@@ -189,6 +191,45 @@ export function listOrders(adminToken: string, limit = 200): Promise<ApiTask[]> 
 
 export function getOrder(taskId: string, signal?: AbortSignal): Promise<ApiTask> {
   return request(`/api/v1/orders/${encodeURIComponent(taskId)}`, { signal });
+}
+
+export function subscribeToOrder(
+  taskId: string,
+  onTask: (task: ApiTask) => void,
+  onError: () => void,
+) {
+  const source = new EventSource(
+    `${API_BASE_URL}/api/v1/orders/${encodeURIComponent(taskId)}/events`,
+  );
+  let timer: ReturnType<typeof setTimeout>;
+  const close = () => {
+    clearTimeout(timer);
+    source.close();
+  };
+  const fail = () => {
+    close();
+    onError();
+  };
+  const resetTimeout = () => {
+    clearTimeout(timer);
+    timer = setTimeout(fail, 5000);
+  };
+  source.onmessage = (event) => {
+    let task: ApiTask;
+    try {
+      task = JSON.parse(event.data);
+    } catch {
+      fail();
+      return;
+    }
+    resetTimeout();
+    if (["done", "failed", "cancelled"].includes(task.status)) close();
+    onTask(task);
+  };
+  source.addEventListener("keepalive", resetTimeout);
+  source.onerror = fail;
+  resetTimeout();
+  return close;
 }
 
 export function createOrder(input: CreateOrderInput): Promise<ApiTask> {

@@ -8,13 +8,21 @@ import {
   getOrder,
   getRobotStatus,
   listLocations,
+  subscribeToOrder,
   type ApiLocation,
   type ApiRobotSlotStatus,
   type ApiRobotStatus,
   type ApiTask,
   type TaskType,
 } from "@/lib/api";
-import { deadlineSeconds, isTerminal, usableSlot, taskProgressLabel } from "@/lib/live-state";
+import {
+  deadlineSeconds,
+  isTerminal,
+  powerBankAction,
+  slotChargeLabel,
+  taskProgressLabel,
+  usableSlot,
+} from "@/lib/live-state";
 import { pollOrder } from "@/lib/order-polling";
 import { LanguageToggle, tr, useLanguage } from "@/lib/i18n";
 import { VenueKnowledge } from "@/components/venue/VenueKnowledge";
@@ -97,6 +105,8 @@ type Task = Pick<ApiTask, "id" | "status" | "location_code" | "created_at"> &
       | "expected_slot"
       | "changed_slot"
       | "changed_slots"
+      | "action_ready"
+      | "unverified_slots"
       | "action_deadline"
       | "progress_event_id"
       | "progress_updated_at"
@@ -106,7 +116,10 @@ type Task = Pick<ApiTask, "id" | "status" | "location_code" | "created_at"> &
     >
   >;
 
-type PowerBank = { id: string; battery: number | null; slot?: number };
+type PowerBank = { id: string } & (
+  | { battery: number; slot?: undefined; chargeLabel?: undefined }
+  | { slot: number; chargeLabel: string; battery?: undefined }
+);
 type ShopItem = {
   id: string;
   name: string;
@@ -313,6 +326,7 @@ function CallPage() {
   const [robotStatus, setRobotStatus] = useState<ApiRobotStatus | null>(null);
   const [robotStatusUnavailable, setRobotStatusUnavailable] = useState(false);
   const [taskConnectionLost, setTaskConnectionLost] = useState(false);
+  const [syncedTaskId, setSyncedTaskId] = useState<string | null>(null);
   const knowledgePaused = pauseVenueContent(rich?.db ?? null);
   const showVenueTicker =
     (!knowledgeOpen || Boolean(rich)) &&
@@ -414,22 +428,32 @@ function CallPage() {
   }, [demoMode]);
 
   const liveTaskId = rich && !rich.demo ? rich.db.id : null;
-  const liveTaskStatus = rich && !rich.demo ? rich.db.status : null;
+  const liveTaskFinished = Boolean(liveTaskId && rich && isTerminal(rich.db.status));
   useEffect(() => {
     if (!liveTaskId) {
       setTaskConnectionLost(false);
       return;
     }
-    if (isTerminal(liveTaskStatus ?? "")) return;
-    return pollOrder({
-      fetchOrder: (signal) => getOrder(liveTaskId, signal),
-      onTask: (task) => {
-        setRich((current) => (current?.db.id === liveTaskId ? { ...current, db: task } : current));
-        setTaskConnectionLost(false);
-      },
-      onError: () => setTaskConnectionLost(true),
+    if (liveTaskFinished) return;
+    const onTask = (task: ApiTask) => {
+      setRich((current) => (current?.db.id === liveTaskId ? { ...current, db: task } : current));
+      setSyncedTaskId(liveTaskId);
+      setTaskConnectionLost(false);
+    };
+    const onError = () => setTaskConnectionLost(true);
+    const startPolling = () =>
+      pollOrder({ fetchOrder: (signal) => getOrder(liveTaskId, signal), onTask, onError });
+    if (typeof EventSource === "undefined") return startPolling();
+    let stopPolling: (() => void) | undefined;
+    const closeStream = subscribeToOrder(liveTaskId, onTask, () => {
+      onError();
+      stopPolling ??= startPolling();
     });
-  }, [liveTaskId, liveTaskStatus]);
+    return () => {
+      closeStream();
+      stopPolling?.();
+    };
+  }, [liveTaskId, liveTaskFinished]);
 
   async function createTask(kind: RichTask["kind"], summary: string, extras?: RichTask["extras"]) {
     if (!loc || locError || busy || (rich && !isTerminal(rich.db.status))) return;
@@ -546,8 +570,7 @@ function CallPage() {
             .map((slot) => ({
               id: slot.bank_id,
               slot: slot.slot,
-              battery:
-                slot.status === "full" ? 100 : slot.charge == null ? null : Math.round(slot.charge),
+              chargeLabel: slotChargeLabel(slot),
             }))
         : [];
   const emptySlots =
@@ -674,10 +697,11 @@ function CallPage() {
         <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-[0_20px_60px_-20px_rgba(20,60,120,0.35)]">
           {rich ? (
             <TaskTracker
+              key={rich.db.id}
               rich={rich}
               loc={loc!}
-              demo={demoMode}
               connectionLost={taskConnectionLost}
+              progressSynced={syncedTaskId === rich.db.id}
               onCancel={cancelTask}
               onDone={() => {
                 setRich(null);
@@ -715,7 +739,7 @@ function CallPage() {
                   onRent={(pb, plan) =>
                     createTask(
                       "powerbank",
-                      `租借 ${pb.id}（電量 ${pb.battery == null ? "待估測" : `${pb.battery}%`}）· ${plan.label} NT$${plan.price}`,
+                      `租借 ${pb.id}（${pb.chargeLabel ?? `電量 ${pb.battery}%`}）· ${plan.label} NT$${plan.price}`,
                       { powerBankId: pb.id, plan, total: plan.price + DEPOSIT },
                     )
                   }
@@ -1051,15 +1075,19 @@ function PowerBankFlow({
                 }}
                 className="flex w-full items-center gap-3 rounded-xl border border-border p-3 text-left hover:border-primary"
               >
-                <BatteryIcon pct={b.battery} />
+                {b.chargeLabel !== undefined ? (
+                  <BatteryCharging className="h-5 w-5 text-success" />
+                ) : (
+                  <BatteryIcon pct={b.battery} />
+                )}
                 <div className="flex-1">
                   <div className="text-sm font-semibold">
                     {b.slot ? `${tr("槽位")} ${b.slot} · ` : ""}
                     {b.id}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {b.battery == null
-                      ? tr("電量待估測")
+                    {b.chargeLabel !== undefined
+                      ? tr(b.chargeLabel)
                       : tr("電量 {{battery}}%", { battery: b.battery })}
                   </div>
                 </div>
@@ -1079,7 +1107,7 @@ function PowerBankFlow({
         { k: "租借方案", v: tr(plan!.label) },
         {
           k: "行動電源",
-          v: `${pb!.slot ? `${tr("槽位")} ${pb!.slot} · ` : ""}${pb!.id}（${pb!.battery == null ? tr("電量待估測") : `${pb!.battery}%`}）`,
+          v: `${pb!.slot ? `${tr("槽位")} ${pb!.slot} · ` : ""}${pb!.id}（${pb!.chargeLabel !== undefined ? tr(pb!.chargeLabel) : `${pb!.battery}%`}）`,
         },
         { k: "租借費用", v: `NT$ ${plan!.price}` },
         { k: "押金（歸還退還）", v: `NT$ ${DEPOSIT}` },
@@ -1108,8 +1136,7 @@ function StepHead({ title, sub }: { title: string; sub?: string }) {
     </div>
   );
 }
-function BatteryIcon({ pct }: { pct: number | null }) {
-  if (pct == null) return <BatteryCharging className="h-5 w-5 text-muted-foreground" />;
+function BatteryIcon({ pct }: { pct: number }) {
   if (pct >= 70) return <BatteryFull className="h-5 w-5 text-success" />;
   if (pct >= 35) return <BatteryMedium className="h-5 w-5 text-warning" />;
   return <BatteryLow className="h-5 w-5 text-destructive" />;
@@ -1864,45 +1891,49 @@ function TaskTracker({
   onCancel,
   onDone,
   connectionLost,
+  progressSynced,
 }: {
   rich: RichTask;
   loc: Location | null;
-  demo: boolean;
   connectionLost: boolean;
+  progressSynced: boolean;
   onCancel: () => void;
   onDone: () => void;
 }) {
   const { language } = useLanguage();
   const demo = rich.demo === true;
   const [demoStage, setDemoStage] = useState<SimStage>("pending");
-  const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
+  const [now, setNow] = useState(Date.now);
   const [wrongSlotAlertOpen, setWrongSlotAlertOpen] = useState(false);
   const seenWrongSlotEvents = useRef(new Set<string>());
+  const slotTask = rich.kind === "powerbank" || rich.kind === "return";
+  const action = slotTask && !demo ? powerBankAction(rich.db) : null;
+  const secondsRemaining = deadlineSeconds(rich.db.action_deadline, now);
+  const canGuide = progressSynced && !connectionLost && secondsRemaining !== 0;
+  const changedSlots = rich.db.changed_slots?.length
+    ? rich.db.changed_slots
+    : rich.db.changed_slot
+      ? [rich.db.changed_slot]
+      : [];
+  const knownWrongSlots = changedSlots
+    .filter((slot) => !rich.db.unverified_slots?.includes(slot))
+    .join("、");
+  const hasUnverifiedSlots = Boolean(rich.db.unverified_slots?.length);
+  const showRestoration =
+    action === "restore" && canGuide && (!hasUnverifiedSlots || Boolean(knownWrongSlots));
+  const wrongSlotEvent =
+    rich.db.progress_event_id ??
+    `${rich.db.id}:${rich.db.progress_updated_at ?? "unknown"}:${knownWrongSlots}`;
 
   useEffect(() => {
-    if (demo || isTerminal(rich.db.status) || rich.db.progress_state !== "wrong_slot") {
+    if (!showRestoration) {
       setWrongSlotAlertOpen(false);
       return;
     }
-    const changed = rich.db.changed_slots?.length
-      ? rich.db.changed_slots.join(",")
-      : String(rich.db.changed_slot ?? "other");
-    const eventKey =
-      rich.db.progress_event_id ??
-      `${rich.db.id}:${rich.db.progress_updated_at ?? "unknown"}:${changed}`;
-    if (seenWrongSlotEvents.current.has(eventKey)) return;
-    seenWrongSlotEvents.current.add(eventKey);
+    if (seenWrongSlotEvents.current.has(wrongSlotEvent)) return;
+    seenWrongSlotEvents.current.add(wrongSlotEvent);
     setWrongSlotAlertOpen(true);
-  }, [
-    demo,
-    rich.db.id,
-    rich.db.progress_state,
-    rich.db.status,
-    rich.db.progress_event_id,
-    rich.db.progress_updated_at,
-    rich.db.changed_slot,
-    rich.db.changed_slots,
-  ]);
+  }, [showRestoration, wrongSlotEvent]);
 
   useEffect(() => {
     if (!demo || !rich.demoTaskId) return;
@@ -1920,12 +1951,8 @@ function TaskTracker({
   }, [demo, rich.demoTaskId]);
 
   useEffect(() => {
-    const deadline = rich.db.action_deadline;
-    if (!deadline || isTerminal(rich.db.status)) {
-      setSecondsRemaining(null);
-      return;
-    }
-    const refresh = () => setSecondsRemaining(deadlineSeconds(deadline));
+    if (!rich.db.action_deadline || isTerminal(rich.db.status)) return;
+    const refresh = () => setNow(Date.now());
     refresh();
     const timer = window.setInterval(refresh, 1000);
     return () => window.clearInterval(timer);
@@ -1965,26 +1992,57 @@ function TaskTracker({
   const canCancel = demo || rich.db.status === "pending";
   const executing = !demo && rich.db.status === "in_progress";
   const arrived = currentStageIndex >= 3;
-  const changedSlots = rich.db.changed_slots?.length
-    ? rich.db.changed_slots
-    : rich.db.changed_slot
-      ? [rich.db.changed_slot]
-      : [];
-  const changedSlotsText = changedSlots.length ? changedSlots.join("、") : "其他";
   const recoveryRequired = rich.db.progress_state === "recovery_required";
-  const resultPending = !finished && rich.db.progress_state === "result_pending";
+  const syncingResult = ["result_pending", "result_acked"].includes(rich.db.progress_state ?? "");
   const cancelling = !finished && Boolean(rich.db.cancel_requested_at);
+  const preparingSlots = action === "preparing" || (demo && slotTask && activeStage === "arrived");
+  const canOperate = demo ? activeStage === "serving" : action === "operate" && canGuide;
   const actionRequired =
-    arrived &&
     !finished &&
-    !resultPending &&
     !cancelling &&
-    !recoveryRequired &&
-    !["verifying_action", "result_acked"].includes(rich.db.progress_state ?? "");
+    (slotTask ? canOperate : arrived && !syncingResult && !recoveryRequired);
   const waitingWarning =
-    actionRequired &&
-    ((rich.db.warning && rich.db.progress_state !== "wrong_slot") ||
-      (secondsRemaining !== null && secondsRemaining <= 30));
+    actionRequired && (rich.db.warning || (secondsRemaining !== null && secondsRemaining <= 30));
+  const restoreMessage = knownWrongSlots
+    ? tr("請先將 {{slots}} 號槽恢復原狀，等候機器人確認。", { slots: knownWrongSlots })
+    : tr("請將操作錯誤的槽位恢復原狀，等候機器人確認。");
+
+  let heading =
+    demo && !terminalError
+      ? current.label
+      : taskProgressLabel({
+          status: rich.db.status,
+          progress_state: rich.db.progress_state ?? null,
+          cancel_requested_at: rich.db.cancel_requested_at ?? null,
+        });
+  let detail = demo ? current.hint : rich.db.progress_message || "請等候機器人回報進度。";
+  if (terminalError) {
+    heading = rich.db.status === "failed" ? "任務執行失敗" : "任務已取消";
+    detail = rich.db.result_note || "如仍需要服務，請返回首頁重新建立任務。";
+  } else if (finished) {
+    detail = "";
+  } else if (cancelling) {
+    detail = "取消要求已送出，等待機器人安全停止。";
+  } else if (syncingResult) {
+    detail = "請勿重複操作，正在等待雲端確認結果。";
+  } else if (recoveryRequired) {
+    detail = rich.db.progress_message || "機器人已停止移動，正在等待系統復原與結果同步。";
+  } else if (preparingSlots) {
+    heading = "已抵達，準備槽位中，請暫勿取還";
+    detail = "";
+  } else if (action === "paused") {
+    if (rich.db.progress_state !== "verifying_action") heading = "槽位操作暫停";
+    detail = rich.db.progress_message || "機器人正在確認槽位或供電狀態，請暫勿取還。";
+  } else if (action === "verifying") {
+    detail = "請等候機器人確認，暫勿取還。";
+  } else if (action === "operate" || action === "restore") {
+    detail =
+      secondsRemaining === 0
+        ? "等待時間已到，正在等待機器人回報結果。"
+        : !canGuide || (action === "restore" && !showRestoration)
+          ? "請等候機器人確認，暫勿取還。"
+          : "";
+  }
 
   const kindLabel = {
     powerbank: "行動電源租借",
@@ -2004,47 +2062,8 @@ function TaskTracker({
         <div className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
           {tr("訂單 #{{number}}", { number: rich.extras?.orderNo ?? "—" })}
         </div>
-        <h2 className="mt-1 text-xl font-black">
-          {tr(
-            rich.db.status === "cancelled"
-              ? "任務已取消"
-              : rich.db.status === "failed"
-                ? "任務執行失敗"
-                : finished
-                  ? "任務完成"
-                  : cancelling
-                    ? "等待機器人安全停止"
-                    : rich.db.progress_state === "wrong_slot"
-                      ? "操作槽位錯誤"
-                      : recoveryRequired
-                        ? "任務需要安全復原"
-                        : resultPending
-                          ? "操作已完成"
-                          : demo
-                            ? current.label
-                            : taskProgressLabel({
-                                status: rich.db.status,
-                                progress_state: rich.db.progress_state ?? null,
-                                cancel_requested_at: rich.db.cancel_requested_at ?? null,
-                              }),
-          )}
-        </h2>
-        <p className="text-xs text-muted-foreground">
-          {tr(
-            terminalError
-              ? rich.db.result_note || "如仍需要服務，請返回首頁重新建立任務。"
-              : finished
-                ? "任務已完成。"
-                : cancelling
-                  ? "取消要求已送出，等待機器人安全停止。"
-                  : resultPending
-                    ? "操作已完成，正在同步結果，請勿重複操作"
-                    : recoveryRequired
-                      ? rich.db.progress_message || "機器人已停止移動，正在等待系統復原與結果同步。"
-                      : rich.db.progress_message ||
-                        (demo ? current.hint : "請依畫面指示等待或操作指定槽位。"),
-          )}
-        </p>
+        <h2 className="mt-1 text-xl font-black">{tr(heading)}</h2>
+        {detail && <p className="text-xs text-muted-foreground">{tr(detail)}</p>}
       </div>
 
       {connectionLost && !demo && (
@@ -2057,16 +2076,17 @@ function TaskTracker({
       {rich.db.result_note && !terminalError && (
         <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">{tr(rich.db.result_note)}</p>
       )}
+      {slotTask && !finished && !cancelling && hasUnverifiedSlots && (
+        <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          {tr("部分槽位狀態待確認")} · {rich.db.unverified_slots?.join("、")}
+        </p>
+      )}
       {waitingWarning && (
         <div
           role="alert"
           className="mt-3 rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm font-bold text-amber-900"
         >
-          {tr(
-            secondsRemaining === 0
-              ? "等待時間已到，正在等待機器人回報結果。"
-              : "操作即將逾時，請依指定槽位完成操作。",
-          )}
+          {tr("操作即將逾時，請依指定槽位完成操作。")}
         </div>
       )}
 
@@ -2124,45 +2144,36 @@ function TaskTracker({
       </div>
 
       {/* Kind-specific info panel */}
-      {actionRequired && (
+      {(actionRequired || showRestoration) && (
         <div
           className={`mt-5 rounded-2xl border-2 p-4 text-center ${
-            rich.db.progress_state === "wrong_slot"
+            showRestoration
               ? "border-destructive/50 bg-destructive/10"
               : "border-[hsl(30_95%_55%)]/40 bg-[hsl(30_95%_55%)]/8"
           }`}
         >
           <div className="text-sm font-bold text-[hsl(30_95%_35%)]">{tr("FlowBot 已抵達")}</div>
           <div className="mt-1 text-xs text-muted-foreground">
-            {rich.db.progress_state === "wrong_slot" &&
-              tr(
-                `您操作了 ${changedSlotsText} 號槽；請先全部復原，再操作 ${rich.db.expected_slot ?? "指定"} 號槽`,
-              )}
-            {rich.db.progress_state !== "wrong_slot" &&
+            {showRestoration && restoreMessage}
+            {actionRequired &&
               rich.kind === "powerbank" &&
-              tr(`請從 ${rich.db.expected_slot ?? "指定"} 號槽取走行動電源`)}
+              tr("請從 {{slot}} 號槽取走行動電源", { slot: rich.db.expected_slot ?? tr("指定") })}
             {rich.kind === "shop" && tr("請從機器人商品出口拿取商品")}
-            {rich.db.progress_state !== "wrong_slot" &&
+            {actionRequired &&
               rich.kind === "return" &&
-              tr(`請將行動電源放入 ${rich.db.expected_slot ?? "指定"} 號槽`)}
+              tr("請將行動電源放入 {{slot}} 號槽", { slot: rich.db.expected_slot ?? tr("指定") })}
             {rich.kind === "nav" && tr("跟隨機器人前往目的地")}
             {rich.kind === "callbot" && tr("機器人已到達您的位置")}
           </div>
           {secondsRemaining !== null && (
             <div className="mt-2 text-xs font-bold text-amber-700">
-              {tr(`剩餘 ${secondsRemaining} 秒；30 秒時會提醒，60 秒未完成將結束任務`)}
+              {tr("操作期限剩餘 {{seconds}} 秒", { seconds: secondsRemaining })}
             </div>
           )}
-          <div className="mt-3 flex items-center justify-center gap-2 text-[hsl(30_95%_45%)]">
-            <ArrowRight className="h-5 w-5 animate-pulse" />
-            <span className="text-xs font-bold">
-              {tr(rich.kind === "return" ? "請放入行動電源" : "請依指示操作")}
-            </span>
-          </div>
         </div>
       )}
 
-      {wrongSlotAlertOpen && !finished && rich.db.progress_state === "wrong_slot" && (
+      {wrongSlotAlertOpen && showRestoration && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 px-5 backdrop-blur-sm">
           <div
             role="alertdialog"
@@ -2176,11 +2187,7 @@ function TaskTracker({
             <h3 id="wrong-slot-title" className="mt-4 text-xl font-black text-red-700">
               {tr("操作槽位錯誤")}
             </h3>
-            <p className="mt-2 text-sm font-semibold text-slate-700">
-              {tr(
-                `偵測到 ${changedSlotsText} 號槽異動。請先全部恢復原狀，再操作 ${rich.db.expected_slot ?? "指定"} 號槽。`,
-              )}
-            </p>
+            <p className="mt-2 text-sm font-semibold text-slate-700">{restoreMessage}</p>
             <button
               type="button"
               onClick={() => setWrongSlotAlertOpen(false)}
@@ -2229,21 +2236,18 @@ function TaskTracker({
           {tr("取消任務")}
         </button>
       ) : executing ? (
-        <div className="mt-4 rounded-xl bg-secondary px-3 py-3 text-center text-xs font-medium text-muted-foreground">
-          {tr(
-            cancelling
-              ? "等待機器人安全停止"
-              : resultPending
-                ? "操作已完成，正在同步結果"
-                : "機器人已開始執行，無法取消",
-          )}
-        </div>
+        !cancelling &&
+        !syncingResult && (
+          <div className="mt-4 rounded-xl bg-secondary px-3 py-3 text-center text-xs font-medium text-muted-foreground">
+            {tr("機器人已開始執行，無法取消")}
+          </div>
+        )
       ) : (
         <button
           onClick={onDone}
           className="mt-4 w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground"
         >
-          {tr(terminalError ? "返回首頁" : "返回首頁")}
+          {tr("返回首頁")}
         </button>
       )}
     </div>

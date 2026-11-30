@@ -2,6 +2,8 @@
 import json
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from os import environ
+from time import sleep
 from uuid import uuid4
 
 
@@ -16,7 +18,7 @@ locations = [
 ]
 tasks = []
 requests = []
-config = {"finalize_error": 0, "orders_offline": False}
+config = {"finalize_error": 0, "orders_offline": False, "order_stream": False}
 
 
 def add_task(payload, state=None):
@@ -53,6 +55,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send({})
 
+    def stream_order(self, task):
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        previous = None
+        try:
+            while config["order_stream"] and not config["orders_offline"]:
+                snapshot = dict(task)
+                state = json.dumps(snapshot)
+                event = f"data: {state}\n\n" if state != previous else "event: keepalive\ndata: {}\n\n"
+                self.wfile.write(event.encode())
+                if snapshot["status"] in {"done", "failed", "cancelled"}:
+                    return
+                previous = state
+                sleep(0.25)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
     def do_GET(self):
         if self.path == "/qa/requests":
             self.send(requests)
@@ -71,6 +92,12 @@ class Handler(BaseHTTPRequestHandler):
                 ]))
         elif self.path.startswith("/api/v1/admin/orders"):
             self.send(tasks)
+        elif self.path.startswith("/api/v1/orders/") and self.path.endswith("/events"):
+            task = next((t for t in tasks if t["id"] == self.path.split("/")[-2]), None)
+            if task and config["order_stream"] and not config["orders_offline"]:
+                self.stream_order(task)
+            else:
+                self.send({"detail": "Stream unavailable"}, 404)
         elif self.path.startswith("/api/v1/orders/"):
             if config["orders_offline"]:
                 self.send({"detail": "Simulated hotspot outage"}, 503)
@@ -118,6 +145,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send(add_task(payload), 201)
         elif self.path == "/qa/progress":
             task = tasks[-1]
+            if "progress_state" in payload:
+                task.update(action_ready=None, unverified_slots=None, progress_message=None)
             task.update(payload, updated_at=now(), progress_event_id=str(uuid4()), progress_updated_at=now())
             if "seconds" in payload:
                 task["action_deadline"] = (datetime.now(UTC) + timedelta(seconds=payload["seconds"])).isoformat()
@@ -126,4 +155,4 @@ class Handler(BaseHTTPRequestHandler):
             self.send({"detail": "Not found"}, 404)
 
 
-ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+ThreadingHTTPServer(("127.0.0.1", int(environ.get("MOCK_API_PORT", "8765"))), Handler).serve_forever()

@@ -438,6 +438,7 @@ const EN = new Map<string, string>([
     "The task has started or cannot be cancelled. Please check its status.",
   ],
   ["任務已取消", "Task cancelled"],
+  ["任務失敗", "Task failed"],
   ["任務執行失敗", "Task failed"],
   [
     "如仍需要服務，請返回首頁重新建立任務。",
@@ -448,6 +449,45 @@ const EN = new Map<string, string>([
   ["機器人前往中", "Robot en route"],
   ["預估 1~2 分鐘抵達", "Estimated arrival: 1–2 minutes"],
   ["機器人已抵達", "Robot arrived"],
+  ["已抵達，準備槽位中，請暫勿取還", "Robot arrived. Wait for the slot to be ready."],
+  ["槽位操作暫停", "Slot operation paused"],
+  [
+    "機器人正在確認槽位或供電狀態，請暫勿取還。",
+    "The robot is checking the slots or power supply. Please wait.",
+  ],
+  ["部分槽位狀態待確認", "Some slots are awaiting verification"],
+  ["推估已充飽", "Estimated full"],
+  ["推估可租借", "Estimated ready to rent"],
+  ["請等候機器人回報進度。", "Waiting for an update from the robot."],
+  ["正在確認實體操作", "Verifying the slot operation"],
+  ["正在同步訂單結果", "Syncing the order result"],
+  ["正在確認訂單結果", "Confirming the order result"],
+  [
+    "請勿重複操作，正在等待雲端確認結果。",
+    "Waiting for server confirmation. Do not repeat the operation.",
+  ],
+  ["請等候機器人確認，暫勿取還。", "Wait for the robot to verify the slot before acting."],
+  [
+    "等待時間已到，正在等待機器人回報結果。",
+    "Time expired. Waiting for the robot to report the result.",
+  ],
+  ["操作即將逾時，請依指定槽位完成操作。", "Time is running out. Use the assigned slot."],
+  ["操作即將逾時", "Time is running out"],
+  ["指定槽位", "Assigned slot"],
+  ["操作槽位錯誤", "Wrong slot"],
+  [
+    "請先將 {{slots}} 號槽恢復原狀，等候機器人確認。",
+    "Restore slot(s) {{slots}} and wait for the robot to verify.",
+  ],
+  [
+    "請將操作錯誤的槽位恢復原狀，等候機器人確認。",
+    "Restore the affected slot and wait for the robot to verify.",
+  ],
+  ["等待取走／放入行動電源", "Waiting for pickup or return"],
+  ["請從 {{slot}} 號槽取走行動電源", "Take the power bank from slot {{slot}}"],
+  ["請將行動電源放入 {{slot}} 號槽", "Insert the power bank into slot {{slot}}"],
+  ["操作期限剩餘 {{seconds}} 秒", "{{seconds}} seconds remaining"],
+  ["指定", "assigned"],
   ["請留意周遭", "Please look for the robot"],
   ["服務進行中", "Service in progress"],
   ["請領取物品", "Please collect your item"],
@@ -560,9 +600,10 @@ function interpolate(template: string, values?: Record<string, string | number>)
 export function tr(source: string, values?: Record<string, string | number>): string {
   const template = activeLanguage === "en" ? (EN.get(source) ?? source) : source;
   if (activeLanguage === "en") {
-    const rental = source.match(/^租借 (.+)（電量 (\d+)%）· (.+) NT\$(\d+)$/);
+    const rental = source.match(/^租借 (.+)（(.+)）· (.+) NT\$(\d+)$/);
     if (rental) {
-      return `Rent ${rental[1]} (${rental[2]}% battery) · ${tr(rental[3])} NT$${rental[4]}`;
+      const battery = rental[2].match(/^電量 (\d+)%$/);
+      return `Rent ${rental[1]} (${battery ? `${battery[1]}% battery` : tr(rental[2])}) · ${tr(rental[3])} NT$${rental[4]}`;
     }
     const guidance = source.match(/^帶路至 (.+)（(.+)）$/);
     if (guidance) return `Guide to ${tr(guidance[1])} (${guidance[2]})`;
