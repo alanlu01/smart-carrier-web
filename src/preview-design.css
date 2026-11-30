@@ -437,6 +437,8 @@
   font-size: 14px;
 }
 .fc-video-frame {
+  min-width: 0;
+  width: 100%;
   aspect-ratio: 16/9;
   min-height: 200px;
   border-radius: 20px;

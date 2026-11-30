@@ -45,6 +45,9 @@ for (const [width, height] of [
     page,
   }) => {
     await page.setViewportSize({ width, height });
+    await page.goto("./");
+    await expect(page.locator(".fc-robot-image")).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.goto("./#/call?location=E1");
     await expect(page.getByRole("button", { name: /租借行動電源/ })).toBeVisible();
     expect(await page.locator(".fc-service-tile").count()).toBe(6);
