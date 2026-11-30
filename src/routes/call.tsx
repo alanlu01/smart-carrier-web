@@ -809,13 +809,7 @@ function CallPage() {
 }
 
 /* ============= Home ============= */
-function HomeCards({
-  onOpen,
-  onOpenAI,
-}: {
-  onOpen: (v: View) => void;
-  onOpenAI: () => void;
-}) {
+function HomeCards({ onOpen, onOpenAI }: { onOpen: (v: View) => void; onOpenAI: () => void }) {
   const { language } = useLanguage();
   const t = (zh: string, en: string) => (language === "en" ? en : zh);
   const services = [

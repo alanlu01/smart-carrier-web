@@ -48,7 +48,7 @@ node node_modules/vite/bin/vite.js --host 127.0.0.1 --port 5176 --strictPort
 - TypeScript、預覽子路徑正式建置通過。
 - 35 項既有單元測試通過。
 - 23 項新版瀏覽器測試通過，另 1 項本機 mock 訂單串流整合測試通過。
-- 修改模組與新測試 ESLint 0 errors；i18n 保留 2 項既有 Fast Refresh warnings。
+- 修改模組與新測試 ESLint 0 errors（本機以 endOfLine:auto 處理 Git Windows 換行）；i18n 保留 2 項既有 Fast Refresh warnings。
 - 已目視檢查首頁桌面／手機、手機選單、320px 取放與完成畫面；截圖在本機 test-results，不納入 Git。
 - 尚未把開發分支合併至正式 main；此版只發布於獨立預覽站。
 
