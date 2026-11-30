@@ -118,6 +118,6 @@ The robot-only reconciliation endpoint is not called by the web client.
 
 2026-10-02 的城市推薦、收藏與徽章已由這次場域知識庫取代；舊模組、資料與單元測試保留為歷史功能，詳見 [docs/tourism.md](docs/tourism.md) 與 [當時發布紀錄](docs/tourism-release-20261002.md)。
 
-## 新版介面預覽
+## 第二正式網站
 
-獨立預覽網址、部署隔離、模擬情境及測試方式，請見 [docs/ui-preview.md](docs/ui-preview.md)。正式 main 不由此分支自動替換。
+第二正式站保留 https://kj040921.github.io/smart-carrier-web-preview/ ，一般客戶端網址預設使用正式資料，操作體驗使用 `demo=true`。部署隔離、Demo 與感應互動驗證請見 [docs/ui-preview.md](docs/ui-preview.md)。隊友的原正式 main 不由此分支替換。

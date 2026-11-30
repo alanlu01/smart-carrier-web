@@ -1078,5 +1078,129 @@
   }
 }
 
-.fc-service-error { padding: 20px 0; font-size: 14px; line-height: 1.7; text-align: center; }
-.fc-service-error > a { margin-top: 18px; }
+.fc-service-error {
+  padding: 20px 0;
+  font-size: 14px;
+  line-height: 1.7;
+  text-align: center;
+}
+.fc-service-error > a {
+  margin-top: 18px;
+}
+
+/* Idle float is separate from entrance and pointer/sensor transforms. */
+.fc-robot-float {
+  position: absolute;
+  inset: 0;
+  animation: fc-robot-hover 5.8s ease-in-out infinite;
+}
+.fc-floor-shadow {
+  animation: fc-hover-shadow 5.8s ease-in-out infinite;
+}
+.fc-orbit {
+  border-width: 2px;
+  border-color: #e8fbff99;
+  box-shadow:
+    0 0 22px #e0faff22,
+    inset 0 0 18px #e0faff18;
+}
+.fc-orbit-one::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 3px solid transparent;
+  border-top-color: #ecfdfff2;
+  border-right-color: #dbfaff70;
+  border-radius: 50%;
+  filter: drop-shadow(0 0 5px #e1faff70);
+  animation: fc-orbit-arc 12s linear infinite;
+}
+.fc-orbit-two {
+  border-color: #e8fbffa6;
+  animation-duration: 24s;
+}
+.fc-orbit-one {
+  animation-duration: 5.8s;
+}
+.fc-hero-visual[data-tilt="on"] .fc-robot-stage {
+  transition-duration: 160ms;
+}
+.fc-motion-controls {
+  display: none;
+}
+@keyframes fc-robot-hover {
+  50% {
+    transform: translateY(-12px);
+  }
+}
+@keyframes fc-hover-shadow {
+  50% {
+    opacity: 0.5;
+    scale: 0.88;
+  }
+}
+@keyframes fc-orbit-arc {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (hover: none) and (pointer: coarse) {
+  .fc-motion-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    position: absolute;
+    inset: auto 0 0;
+    min-height: 48px;
+    z-index: 4;
+    color: #164d77;
+  }
+  .fc-motion-controls > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    min-height: 42px;
+    flex-shrink: 0;
+    border: 1px solid #ffffffc9;
+    border-radius: 12px;
+    background: #ffffffa3;
+    backdrop-filter: blur(14px);
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  .fc-motion-controls > button[aria-pressed="true"] {
+    background: #ffffffed;
+    box-shadow: 0 4px 18px #2d78a522;
+  }
+  .fc-motion-controls .fc-touch-hint {
+    position: static;
+    display: block;
+    color: #214d6b;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 800px) {
+  .fc-hero-visual {
+    height: 500px;
+  }
+  .fc-robot-image {
+    bottom: 180px;
+  }
+  .fc-floor-shadow {
+    bottom: 175px;
+  }
+  .fc-feature-caption {
+    bottom: 50px;
+  }
+  .fc-hotspot-bottom {
+    bottom: 165px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-motion-controls {
+    display: none;
+  }
+}

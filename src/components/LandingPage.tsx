@@ -14,6 +14,7 @@ import {
   QrCode,
   ShieldCheck,
   Sparkles,
+  Smartphone,
   Zap,
 } from "lucide-react";
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
@@ -23,7 +24,7 @@ const asset = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 
 export function LandingPage() {
   const { language } = useLanguage();
-  const { rootRef, visualRef } = useLandingMotion();
+  const { rootRef, visualRef, tiltState, toggleTilt } = useLandingMotion();
   const t = (zh: string, en: string) => (language === "en" ? en : zh);
   const scrollTo = (id: string) =>
     document.getElementById(id)?.scrollIntoView({
@@ -187,19 +188,20 @@ export function LandingPage() {
             <div className="fc-orbit fc-orbit-two" />
             <div className="fc-hero-glow" />
             <span className="fc-visual-coordinate">FLOWCHARGE / 01</span>
-            <span className="fc-touch-hint">{t("左右拖曳車體", "Drag the robot sideways")}</span>
             <div className="fc-robot-stage">
-              <img
-                className="fc-robot-image"
-                src={asset("flowcharge-real.webp")}
-                alt={t(
-                  "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
-                  "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
-                )}
-                width="1122"
-                height="1402"
-                fetchPriority="high"
-              />
+              <div className="fc-robot-float">
+                <img
+                  className="fc-robot-image"
+                  src={asset("flowcharge-real.webp")}
+                  alt={t(
+                    "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
+                    "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
+                  )}
+                  width="1122"
+                  height="1402"
+                  fetchPriority="high"
+                />
+              </div>
             </div>
             <div className="fc-floor-shadow" />
             {features.map((f, i) => (
@@ -218,6 +220,32 @@ export function LandingPage() {
                 <span>{t(f.zh, f.en)}</span>
               </button>
             ))}
+            <div className="fc-motion-controls">
+              <button
+                type="button"
+                onClick={() => void toggleTilt()}
+                disabled={tiltState === "requesting"}
+                aria-pressed={tiltState === "on" || tiltState === "waiting"}
+              >
+                <Smartphone size={16} />
+                {tiltState === "on" || tiltState === "waiting"
+                  ? t("關閉手機傾斜", "Turn off tilt")
+                  : tiltState === "requesting"
+                    ? t("等待授權", "Requesting permission")
+                    : t("啟用手機傾斜", "Enable phone tilt")}
+              </button>
+              <span className="fc-touch-hint" role="status">
+                {tiltState === "on"
+                  ? t("傾斜手機，轉動車體", "Tilt your phone to move the robot")
+                  : tiltState === "waiting"
+                    ? t("請輕輕傾斜手機", "Gently tilt your phone")
+                    : tiltState === "denied"
+                      ? t("未授權，可左右拖曳", "Permission declined. Drag sideways instead.")
+                      : tiltState === "unavailable" || tiltState === "unsupported"
+                        ? t("未收到感應，可左右拖曳", "No sensor data. Drag sideways instead.")
+                        : t("也可左右拖曳車體", "You can also drag the robot sideways")}
+              </span>
+            </div>
             <div className="fc-feature-caption" aria-live="polite" aria-atomic="true">
               <div className="fc-caption-content" key={`${feature}-${language}`}>
                 <span>0{feature + 1}</span>

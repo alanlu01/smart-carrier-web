@@ -1,9 +1,16 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+type TiltState = "off" | "requesting" | "waiting" | "on" | "denied" | "unsupported" | "unavailable";
+type OrientationAPI = typeof DeviceOrientationEvent & {
+  requestPermission?: () => Promise<"granted" | "denied">;
+};
 
 /** Animate only transforms; keep normal scrolling, touch gestures and reduced motion intact. */
 export function useLandingMotion() {
   const rootRef = useRef<HTMLElement>(null);
   const visualRef = useRef<HTMLDivElement>(null);
+  const [tiltState, setTiltState] = useState<TiltState>("off");
+  const tiltControl = useRef<{ toggle: () => Promise<void> } | null>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -14,6 +21,11 @@ export function useLandingMotion() {
     let frame = 0;
     let x = 0;
     let y = 0;
+    let disposed = false;
+    let sensorEnabled = false;
+    let requestVersion = 0;
+    let sensorTimer: ReturnType<typeof setTimeout> | undefined;
+    let neutral: { beta: number; gamma: number; angle: number } | null = null;
     let touch: { id: number; x: number; y: number; dragging: boolean } | null = null;
     const copy = root.querySelector<HTMLElement>(".fc-hero-copy");
     const exitProgress = (element: HTMLElement, scroll: number) => {
@@ -43,6 +55,85 @@ export function useLandingMotion() {
     const schedule = () => {
       if (!reduced.matches && !frame) frame = requestAnimationFrame(render);
     };
+    const stopTilt = (state: TiltState = "off") => {
+      requestVersion++;
+      sensorEnabled = false;
+      neutral = null;
+      clearTimeout(sensorTimer);
+      window.removeEventListener("deviceorientation", orientationChanged);
+      visual.dataset.tilt = state;
+      x = 0;
+      y = 0;
+      schedule();
+      if (!disposed) setTiltState(state);
+    };
+    const orientationChanged = (event: DeviceOrientationEvent) => {
+      if (!sensorEnabled || reduced.matches || document.hidden || touch) return;
+      if (
+        event.beta == null ||
+        event.gamma == null ||
+        !Number.isFinite(event.beta) ||
+        !Number.isFinite(event.gamma)
+      )
+        return;
+      const angle =
+        window.screen.orientation?.angle ??
+        (window as Window & { orientation?: number }).orientation ??
+        0;
+      if (!neutral || neutral.angle !== angle) {
+        neutral = { beta: event.beta, gamma: event.gamma, angle };
+        clearTimeout(sensorTimer);
+        visual.dataset.tilt = "on";
+        setTiltState("on");
+      }
+      const delta = (value: number, origin: number) => ((value - origin + 540) % 360) - 180;
+      const beta = delta(event.beta, neutral.beta);
+      const gamma = delta(event.gamma, neutral.gamma);
+      const radians = (angle * Math.PI) / 180;
+      const targetX = Math.max(
+        -1,
+        Math.min(1, (gamma * Math.cos(radians) + beta * Math.sin(radians)) / 20),
+      );
+      const targetY = Math.max(
+        -1,
+        Math.min(1, (beta * Math.cos(radians) - gamma * Math.sin(radians)) / 20),
+      );
+      x = x * 0.7 + targetX * 0.3;
+      y = y * 0.7 + targetY * 0.3;
+      schedule();
+    };
+    const enableTilt = async () => {
+      if (reduced.matches) return;
+      if (!window.isSecureContext || typeof DeviceOrientationEvent === "undefined") {
+        stopTilt("unsupported");
+        return;
+      }
+      const version = ++requestVersion;
+      setTiltState("requesting");
+      try {
+        const api = DeviceOrientationEvent as OrientationAPI;
+        const permission = api.requestPermission ? await api.requestPermission() : "granted";
+        if (disposed || version !== requestVersion) return;
+        if (permission !== "granted") {
+          stopTilt("denied");
+          return;
+        }
+        sensorEnabled = true;
+        neutral = null;
+        visual.dataset.tilt = "waiting";
+        setTiltState("waiting");
+        window.addEventListener("deviceorientation", orientationChanged, { passive: true });
+        sensorTimer = setTimeout(() => stopTilt("unavailable"), 5000);
+      } catch {
+        if (!disposed && version === requestVersion) stopTilt("denied");
+      }
+    };
+    tiltControl.current = {
+      toggle: async () => {
+        if (sensorEnabled) stopTilt();
+        else await enableTilt();
+      },
+    };
     const pointerMove = (event: PointerEvent) => {
       if (reduced.matches) return;
       if (event.pointerType === "touch") {
@@ -60,7 +151,7 @@ export function useLandingMotion() {
         }
         return;
       }
-      if (!finePointer.matches) return;
+      if (!finePointer.matches || sensorEnabled) return;
       const rect = visual.getBoundingClientRect();
       x = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width - 0.5) * 2));
       y = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height - 0.5) * 2));
@@ -83,7 +174,11 @@ export function useLandingMotion() {
     };
     const preferenceChanged = () => {
       root.classList.toggle("fc-motion-ready", !reduced.matches);
+      if (reduced.matches) stopTilt();
       resetPointer();
+    };
+    const visibilityChanged = () => {
+      if (document.hidden) stopTilt();
     };
     const observer = new IntersectionObserver(
       (entries) => {
@@ -102,7 +197,11 @@ export function useLandingMotion() {
     visual.addEventListener("pointercancel", resetPointer);
     visual.addEventListener("pointerleave", resetPointer);
     reduced.addEventListener("change", preferenceChanged);
+    document.addEventListener("visibilitychange", visibilityChanged);
     return () => {
+      disposed = true;
+      stopTilt();
+      tiltControl.current = null;
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
@@ -113,7 +212,8 @@ export function useLandingMotion() {
       visual.removeEventListener("pointercancel", resetPointer);
       visual.removeEventListener("pointerleave", resetPointer);
       reduced.removeEventListener("change", preferenceChanged);
+      document.removeEventListener("visibilitychange", visibilityChanged);
     };
   }, []);
-  return { rootRef, visualRef };
+  return { rootRef, visualRef, tiltState, toggleTilt: () => tiltControl.current?.toggle() };
 }

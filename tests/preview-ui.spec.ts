@@ -309,7 +309,7 @@ test("product copy, exploration guide and existing management destinations", asy
 });
 
 test("neutral glass tiles color only counts, including orange zero values", async ({ page }) => {
-  await page.goto("./#/call?location=E1");
+  await page.goto("./#/call?location=E1&demo=true");
   const rent = page.getByTestId("availability-rent");
   const returned = page.getByTestId("availability-return");
   await expect(rent).toContainText("可租借");
@@ -455,7 +455,7 @@ test("rental form steps and return form share a stable frame in both languages",
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 375, height: 667 });
-  await page.goto("./#/call?location=E1");
+  await page.goto("./#/call?location=E1&demo=true");
   for (const language of ["zh", "en"]) {
     if (language === "en") await page.getByRole("button", { name: "Switch to English" }).click();
     await page.locator(".fc-service-tile").first().click();
@@ -629,4 +629,143 @@ test("normal rental creates a shared local task and backend completion updates t
   await admin.getByRole("button", { name: "標記完成", exact: true }).click();
   await expect(page.getByRole("heading", { name: "租借完成", exact: true })).toBeVisible();
   expect(calls).toEqual([]);
+});
+
+test("second production site defaults to live and preserves the isolated local Demo", async ({
+  page,
+}) => {
+  await page.goto("./#/call?location=E1&demo=true");
+  await expect(page.getByTestId("demo-controls")).toBeVisible();
+  const demo = await page.evaluate(() =>
+    localStorage.getItem("flowcharge-ui-preview:flowcharge-demo-state-v2"),
+  );
+  await page.goto("./#/call?location=E1");
+  await page.reload();
+  await expect(page.locator(".fc-service-page")).toHaveAttribute("data-mode", "live");
+  await expect(page.locator(".fc-compact-location")).toContainText("正式測試位置");
+  await expect(page.getByTestId("demo-controls")).toHaveCount(0);
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("flowcharge-ui-preview:flowcharge-demo-state-v2"),
+    ),
+  ).toBe(demo);
+  expect(await page.evaluate(() => localStorage.getItem("flowcharge-demo-state-v2"))).toBeNull();
+});
+
+test("phone tilt is opt-in, calibrates and stops while the robot floats independently", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(
+    `window.__tiltRequests = 0; DeviceOrientationEvent.requestPermission = async () => {window.__tiltRequests++; return 'granted';};`,
+  );
+  await page.goto(baseURL!);
+  const visual = page.locator(".fc-hero-visual");
+  expect(
+    await page.evaluate(() => (window as unknown as { __tiltRequests: number }).__tiltRequests),
+  ).toBe(0);
+  await page.evaluate(() =>
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { beta: 45, gamma: 15 })),
+  );
+  expect(
+    await visual.evaluate((e) => (e as HTMLElement).style.getPropertyValue("--fc-pointer-x")),
+  ).toBe("0px");
+  await page.getByRole("button", { name: "啟用手機傾斜", exact: true }).click();
+  await expect(visual).toHaveAttribute("data-tilt", "waiting");
+  await page.evaluate(() =>
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { beta: 45, gamma: 0 })),
+  );
+  await expect(visual).toHaveAttribute("data-tilt", "on");
+  await page.evaluate(() => {
+    for (let i = 0; i < 8; i++)
+      window.dispatchEvent(
+        new DeviceOrientationEvent("deviceorientation", { beta: 50, gamma: 15 }),
+      );
+  });
+  await expect
+    .poll(() =>
+      visual.evaluate((e) =>
+        parseFloat((e as HTMLElement).style.getPropertyValue("--fc-pointer-x")),
+      ),
+    )
+    .toBeGreaterThan(8);
+  expect(
+    await page.locator(".fc-robot-float").evaluate((e) => getComputedStyle(e).animationName),
+  ).toBe("fc-robot-hover");
+  expect(
+    await page
+      .locator(".fc-orbit-one")
+      .evaluate((e) => getComputedStyle(e, "::before").animationName),
+  ).toBe("fc-orbit-arc");
+  await page.getByRole("button", { name: "關閉手機傾斜", exact: true }).click();
+  await expect
+    .poll(() => visual.evaluate((e) => (e as HTMLElement).style.getPropertyValue("--fc-pointer-x")))
+    .toBe("0px");
+  expect(
+    await page.evaluate(() => (window as unknown as { __tiltRequests: number }).__tiltRequests),
+  ).toBe(1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(
+    await page.locator(".fc-robot-float").evaluate((e) => getComputedStyle(e).animationName),
+  ).toBe("none");
+  await expect(page.getByRole("button", { name: "啟用手機傾斜", exact: true })).not.toBeVisible();
+  await context.close();
+});
+
+test("declined sensor permission keeps touch dragging available", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(`DeviceOrientationEvent.requestPermission = async () => 'denied';`);
+  await page.goto(baseURL!);
+  await page.getByRole("button", { name: "啟用手機傾斜", exact: true }).click();
+  await expect(page.locator(".fc-touch-hint")).toContainText("未授權");
+  const visual = page.locator(".fc-hero-visual");
+  await visual.scrollIntoViewIfNeeded();
+  const box = (await visual.boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: box.x + box.width / 2, y: box.y + box.height / 2 }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: box.x + box.width / 2 + 65, y: box.y + box.height / 2 }],
+  });
+  await expect
+    .poll(() =>
+      visual.evaluate((e) =>
+        parseFloat((e as HTMLElement).style.getPropertyValue("--fc-pointer-x")),
+      ),
+    )
+    .toBeGreaterThan(8);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await context.close();
+});
+
+test("permission without sensor data falls back cleanly", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.clock.install();
+  await page.addInitScript(`DeviceOrientationEvent.requestPermission = async () => 'granted';`);
+  await page.goto(baseURL!);
+  await page.getByRole("button", { name: "啟用手機傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "waiting");
+  await page.clock.fastForward(5100);
+  await expect(page.locator(".fc-touch-hint")).toContainText("未收到感應");
+  await expect(page.getByRole("button", { name: "啟用手機傾斜", exact: true })).toBeEnabled();
+  await context.close();
 });

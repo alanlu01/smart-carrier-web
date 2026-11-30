@@ -1,4 +1,4 @@
-name: Deploy isolated UI preview
+name: Deploy second production site
 
 on:
   push:
@@ -30,6 +30,7 @@ jobs:
       - run: npm run build
         env:
           VITE_PREVIEW_ONLY: "true"
+          VITE_DEFAULT_DEMO: "false"
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
