@@ -133,7 +133,9 @@ for (const scenario of [
       await expect(page.getByRole("heading", { name: "歸還完成" })).toBeVisible();
       await expect(page.getByRole("button", { name: "返回首頁", exact: true })).toBeInViewport();
       await expect(
-        page.getByText("Service point reached and slot 1 action confirmed", { exact: false }),
+        page.getByText("Service point reached and slot 1 action confirmed", {
+          exact: false,
+        }),
       ).not.toBeVisible();
     }
     if (scenario === "wrong") await expect(page.getByRole("alert")).toContainText("2 號槽恢復原狀");
@@ -243,7 +245,7 @@ test("product copy, exploration guide and existing management destinations", asy
     await page.locator(".fc-section-title > p").evaluate((e) => e.getBoundingClientRect().height),
   ).toBeLessThan(36);
   await expect(page.getByRole("link", { name: "操作體驗", exact: true })).toHaveCount(2);
-  await expect(page.getByRole("link", { name: "管理體驗", exact: true })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "體驗後台", exact: true })).toHaveAttribute(
     "href",
     "https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true",
   );
@@ -253,34 +255,179 @@ test("product copy, exploration guide and existing management destinations", asy
       "https://alanlu01.github.io/smart-carrier-web/#/admin",
     );
   await page.route("https://alanlu01.github.io/smart-carrier-web/**", (route) =>
-    route.fulfill({ contentType: "text/html", body: "<h1>Existing management application</h1>" }),
+    route.fulfill({
+      contentType: "text/html",
+      body: "<h1>Existing management application</h1>",
+    }),
   );
   await page.goto("./#/admin?demo=true");
   await page.reload();
   await expect(page).toHaveURL("https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true");
 });
 
-test("green rental and orange return glass tiles, no vehicle dropdown or demo badge", async ({
-  page,
-}) => {
+test("neutral glass tiles color only counts, including orange zero values", async ({ page }) => {
   await page.goto("./#/call?location=E1");
   const rent = page.getByTestId("availability-rent");
   const returned = page.getByTestId("availability-return");
   await expect(rent).toContainText("可租借");
   await expect(returned).toContainText("可歸還槽");
-  const colors = await page.evaluate(() =>
-    [".fc-stat-rent", ".fc-stat-return"].map((s) =>
-      getComputedStyle(document.querySelector(s)!).color.match(/\d+/g)!.map(Number),
-    ),
+  const styles = await page.evaluate(() =>
+    [".fc-stat-rent", ".fc-stat-return"].map((s) => {
+      const element = document.querySelector(s)!;
+      return {
+        color: getComputedStyle(element).color,
+        background: getComputedStyle(element).backgroundColor,
+        value: getComputedStyle(element.querySelector("b")!).color.match(/\d+/g)!.map(Number),
+      };
+    }),
   );
-  expect(colors[0][1]).toBeGreaterThan(colors[0][0]);
-  expect(colors[1][0]).toBeGreaterThan(colors[1][1]);
+  expect(styles[0].color).toBe(styles[1].color);
+  expect(styles[0].background).toBe(styles[1].background);
+  expect(styles[0].value[1]).toBeGreaterThan(styles[0].value[0]);
+  expect(styles[1].value[2]).toBeGreaterThan(styles[1].value[0]);
   expect(await rent.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain("blur");
+  expect(
+    await page
+      .locator(".fc-service-tile")
+      .first()
+      .evaluate((e) => getComputedStyle(e).backgroundImage),
+  ).toContain("116, 84, 216");
   await expect(page.getByText("DEMO", { exact: true })).toHaveCount(0);
   await expect(page.getByText("車況", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("讓服務來找您", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(page.locator(".fc-connection")).toHaveText("Service available");
   await expect(rent).toContainText("Available");
   await expect(returned).toContainText("Return slots");
-  expect(await page.locator("body").innerText()).not.toContain("服務可用");
+  for (const status of ["empty", "available"]) {
+    await page.evaluate((status) => {
+      const key = "flowcharge-ui-preview:flowcharge-demo-state-v2";
+      const data = JSON.parse(localStorage.getItem(key)!);
+      data.slots.forEach((slot: { status: string }) => {
+        slot.status = status;
+      });
+      localStorage.setItem(key, JSON.stringify(data));
+    }, status);
+    await page.reload();
+    const zero = status === "empty" ? rent.locator("b") : returned.locator("b");
+    await expect(zero).toHaveText("0");
+    expect(await zero.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(166, 80, 13)");
+  }
+});
+
+test("hero responds to hover, keyboard, pointer depth and reversible scroll reveals", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("./");
+  const visual = page.locator(".fc-hero-visual");
+  await expect(page.locator(".fc-landing")).toHaveClass(/fc-motion-ready/);
+  const perception = page.getByRole("button", {
+    name: "邊緣感知",
+    exact: true,
+  });
+  await perception.hover();
+  await expect(perception).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".fc-feature-caption strong")).toHaveText("邊緣感知");
+  await expect.poll(() => perception.evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1);
+  expect(
+    await page
+      .locator(".fc-hotspot")
+      .first()
+      .evaluate((e) => Number(getComputedStyle(e).opacity)),
+  ).toBeLessThan(0.7);
+  const navigation = page.getByRole("button", {
+    name: "自主移動",
+    exact: true,
+  });
+  await navigation.focus();
+  await expect(navigation).toHaveAttribute("aria-pressed", "true");
+  const box = (await visual.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.2);
+  await expect
+    .poll(() =>
+      visual.evaluate((e) =>
+        parseFloat((e as HTMLElement).style.getPropertyValue("--fc-pointer-x")),
+      ),
+    )
+    .toBeGreaterThan(1);
+  await page.mouse.move(15, 15);
+  await expect
+    .poll(() => visual.evaluate((e) => (e as HTMLElement).style.getPropertyValue("--fc-pointer-x")))
+    .toBe("0px");
+  await page.locator(".fc-confidence").scrollIntoViewIfNeeded();
+  await expect(page.locator(".fc-confidence article").first()).toHaveClass(/is-revealed/);
+  expect(
+    await page
+      .locator(".fc-landing")
+      .evaluate((e) => parseFloat((e as HTMLElement).style.getPropertyValue("--fc-hero-scroll"))),
+  ).toBeGreaterThan(0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator(".fc-confidence article").first()).not.toHaveClass(/is-revealed/);
+  await page.locator(".fc-confidence").scrollIntoViewIfNeeded();
+  await expect(page.locator(".fc-confidence article").first()).toHaveClass(/is-revealed/);
+  await page.locator(".fc-site-footer").scrollIntoViewIfNeeded();
+  const consoleLink = page.getByRole("link", { name: "體驗後台", exact: true });
+  expect(await consoleLink.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain("blur");
+  await page.screenshot({
+    path: "test-results/preview-footer.png",
+    animations: "disabled",
+  });
+});
+
+test("rental and return tracking keep the same panel height across phases", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("./#/preview?scenario=moving");
+  await page.locator(".fc-scenario-controls summary").click();
+  for (const kind of ["歸還", "租借"]) {
+    await page.getByRole("button", { name: kind, exact: true }).click();
+    const heights: number[] = [];
+    for (const name of [
+      "前往中",
+      "準備槽位",
+      "到站取放",
+      "錯槽",
+      "供電待確認",
+      "驗證中",
+      "同步中",
+      "完成",
+      "斷線",
+      "失敗",
+      "取消",
+    ]) {
+      await page.getByRole("button", { name, exact: true }).click();
+      heights.push((await page.locator(".fc-task").boundingBox())!.height);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+  }
+});
+
+test("rental form steps and return form share a stable frame in both languages", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("./#/call?location=E1");
+  for (const language of ["zh", "en"]) {
+    if (language === "en") await page.getByRole("button", { name: "Switch to English" }).click();
+    await page.locator(".fc-service-tile").first().click();
+    const heights: number[] = [];
+    for (let step = 0; step < 4; step++) {
+      const box = (await page.locator(".fc-flow-card").boundingBox())!;
+      heights.push(box.height);
+      const story = (await page.locator(".fc-venue-ticker").boundingBox())!;
+      expect(story.y - (box.y + box.height)).toBe(10);
+      if (step < 3) await page.locator(".fc-flow-step").getByRole("button").first().click();
+    }
+    await page.locator(".fc-flow-card > button").click();
+    await page.locator(".fc-service-tile").nth(1).click();
+    heights.push((await page.locator(".fc-flow-card").boundingBox())!.height);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
+    await page.locator(".fc-flow-card > button").click();
+  }
 });

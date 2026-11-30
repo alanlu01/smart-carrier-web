@@ -653,21 +653,25 @@ function CallPage() {
               <BatteryCharging size={22} />
               <span>
                 <small>{tr("可租借")}</small>
-                <b>{availableBanks.length}</b>
+                <b className={availableBanks.length === 0 ? "is-empty" : undefined}>
+                  {availableBanks.length}
+                </b>
               </span>
             </div>
             <div className="fc-stat fc-stat-return" data-testid="availability-return">
               <PackageOpen size={22} />
               <span>
                 <small>{tr("可歸還槽")}</small>
-                <b>{emptySlots}</b>
+                <b className={emptySlots === 0 ? "is-empty" : undefined}>{emptySlots}</b>
               </span>
             </div>
           </div>
         )}
 
         {/* Main card */}
-        <div className={`fc-main-card ${rich ? "fc-tracker-card" : ""}`}>
+        <div
+          className={`fc-main-card ${rich ? "fc-tracker-card" : !knowledgeOpen && ["powerbank", "return"].includes(view) ? "fc-flow-card" : ""}`}
+        >
           {rich ? (
             <TaskTracker
               key={rich.db.id}
@@ -870,7 +874,6 @@ function HomeCards({ onOpen, onOpenAI }: { onOpen: (v: View) => void; onOpenAI: 
   ];
   return (
     <div className="fc-home-services">
-      <p className="fc-eyebrow">{t("讓服務來找您", "SERVICE COMES TO YOU")}</p>
       <h1>{t("您好，需要什麼服務？", "How can we help?")}</h1>
       <p className="fc-home-intro">
         {t("選擇服務，接下來交給 FlowCharge。", "Choose a service. FlowCharge takes it from here.")}
@@ -953,7 +956,7 @@ function PowerBankFlow({
 
   if (step === "info") {
     return (
-      <div>
+      <div key="info" className="fc-flow-step">
         <div className="flex items-center gap-2">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[hsl(238_82%_60%)]/12 text-[hsl(238_82%_60%)]">
             <BatteryCharging className="h-5 w-5" />
@@ -965,7 +968,7 @@ function PowerBankFlow({
             </p>
           </div>
         </div>
-        <dl className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        <dl className="fc-rental-spec mt-4 grid grid-cols-2 gap-2 text-xs">
           <SpecCell k="電池容量" v="10,000 mAh" />
           <SpecCell k="輸出" v="18W 快充" />
           <SpecCell k="接頭" v="USB-C · Lightning · Micro USB" />
@@ -988,7 +991,7 @@ function PowerBankFlow({
 
   if (step === "plan") {
     return (
-      <div>
+      <div key="plan" className="fc-flow-step">
         <StepHead title="選擇租借方案" sub="依需求選擇最划算的時段" />
         <div className="mt-3 space-y-2">
           {PLANS.map((p) => (
@@ -1024,7 +1027,7 @@ function PowerBankFlow({
 
   if (step === "pick") {
     return (
-      <div>
+      <div key="pick" className="fc-flow-step">
         <StepHead
           title="選擇行動電源"
           sub={`${tr("租借方案")}：${tr(plan?.label ?? "")} · NT$ ${plan?.price}`}
@@ -1071,21 +1074,23 @@ function PowerBankFlow({
 
   // pay
   return (
-    <PaymentSheet
-      summary={[
-        { k: "租借方案", v: tr(plan!.label) },
-        {
-          k: "行動電源",
-          v: `${pb!.slot ? `${tr("槽位")} ${pb!.slot} · ` : ""}${pb!.id}（${pb!.chargeLabel !== undefined ? tr(pb!.chargeLabel) : `${pb!.battery}%`}）`,
-        },
-        { k: "租借費用", v: `NT$ ${plan!.price}` },
-        { k: "押金（歸還退還）", v: `NT$ ${DEPOSIT}` },
-      ]}
-      total={plan!.price + DEPOSIT}
-      cta={tr("確認付款並租借")}
-      busy={busy}
-      onPay={() => onRent(pb!, plan!)}
-    />
+    <div key="pay" className="fc-flow-step">
+      <PaymentSheet
+        summary={[
+          { k: "租借方案", v: tr(plan!.label) },
+          {
+            k: "行動電源",
+            v: `${pb!.slot ? `${tr("槽位")} ${pb!.slot} · ` : ""}${pb!.id}（${pb!.chargeLabel !== undefined ? tr(pb!.chargeLabel) : `${pb!.battery}%`}）`,
+          },
+          { k: "租借費用", v: `NT$ ${plan!.price}` },
+          { k: "押金（歸還退還）", v: `NT$ ${DEPOSIT}` },
+        ]}
+        total={plan!.price + DEPOSIT}
+        cta={tr("確認付款並租借")}
+        busy={busy}
+        onPay={() => onRent(pb!, plan!)}
+      />
+    </div>
   );
 }
 
@@ -1135,9 +1140,9 @@ function PaymentSheet({
     }, 900); // simulate
   }
   return (
-    <div>
+    <div className="fc-payment-sheet">
       <StepHead title="訂單摘要" />
-      <div className="mt-3 space-y-1.5 rounded-xl bg-secondary p-3 text-sm">
+      <div className="fc-payment-summary mt-3 space-y-1.5 rounded-xl bg-secondary p-3 text-sm">
         {summary.map((r) => (
           <div key={r.k} className="flex justify-between">
             <span className="text-muted-foreground">{tr(r.k)}</span>
@@ -1150,8 +1155,10 @@ function PaymentSheet({
           <span>NT$ {total}</span>
         </div>
       </div>
-      <div className="mt-4 text-xs font-semibold text-muted-foreground">{tr("付款方式")}</div>
-      <div className="mt-2 grid grid-cols-3 gap-2">
+      <div className="fc-payment-label mt-4 text-xs font-semibold text-muted-foreground">
+        {tr("付款方式")}
+      </div>
+      <div className="fc-payment-methods mt-2 grid grid-cols-3 gap-2">
         {PAYMENTS.map((p) => {
           const I = p.icon;
           const active = method === p.id;
@@ -1172,7 +1179,7 @@ function PaymentSheet({
       <button
         disabled={busy || processing}
         onClick={pay}
-        className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-blue-500/30 disabled:opacity-60"
+        className="fc-payment-submit mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-lg shadow-blue-500/30 disabled:opacity-60"
       >
         {processing ? (
           <>
@@ -1182,7 +1189,7 @@ function PaymentSheet({
           cta
         )}
       </button>
-      <p className="mt-2 text-center text-[10px] text-muted-foreground">
+      <p className="fc-payment-note mt-2 text-center text-[10px] text-muted-foreground">
         {tr("此為示範環境，未實際扣款")}
       </p>
     </div>
@@ -1200,13 +1207,13 @@ function ReturnPanel({
   onReturn: () => void;
 }) {
   return (
-    <div className="text-center">
+    <div className="fc-flow-step text-center">
       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[hsl(238_82%_60%)]/10 text-[hsl(238_82%_60%)]">
         <PackageOpen className="h-8 w-8" />
       </div>
       <h2 className="mt-3 text-xl font-bold">{tr("歸還行動電源")}</h2>
       <p className="mt-1 text-xs text-muted-foreground">
-        {tr("將行動電源上的 QR Code 對準掃描區，或呼叫機器人前來收取。")}
+        {tr("抵達後，請依畫面指定槽位放回行動電源。")}
       </p>
       <div
         className={`mt-3 rounded-xl px-3 py-2 text-xs ${emptySlots > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}
@@ -1215,10 +1222,13 @@ function ReturnPanel({
           ? tr("目前有 {{count}} 個空槽可歸還", { count: emptySlots })
           : tr("目前沒有空槽，暫停歸還")}
       </div>
-      <div className="mt-5 flex h-40 items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/30 text-xs text-muted-foreground">
+      <div className="fc-return-visual mt-5 flex h-28 items-center justify-center rounded-xl border-2 border-dashed border-border bg-muted/30 text-xs text-muted-foreground">
         <div className="text-center">
-          <QrCode className="mx-auto h-10 w-10 opacity-50" />
-          <div className="mt-2">{tr("📷 相機掃描區（模擬）")}</div>
+          <div className="fc-return-bank" aria-hidden="true">
+            <BatteryCharging className="mx-auto h-9 w-9" />
+            <i />
+          </div>
+          <div className="mt-2">{tr("機器人將前往您的服務點")}</div>
         </div>
       </div>
       <button
@@ -2026,6 +2036,7 @@ export function TaskTracker({
       heading={heading}
       detail={finished && !terminalError ? "" : showRestoration ? restoreMessage : friendlyDetail}
       stage={currentStageIndex}
+      progressState={demo ? activeStage : rich.db.progress_state}
       finished={finished}
       failed={terminalError}
       action={showRestoration ? "restore" : actionRequired && slotTask ? "operate" : null}

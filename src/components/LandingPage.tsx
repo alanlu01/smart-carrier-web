@@ -17,11 +17,13 @@ import {
   Zap,
 } from "lucide-react";
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
+import { useLandingMotion } from "@/lib/use-landing-motion";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 
 export function LandingPage() {
   const { language } = useLanguage();
+  const { rootRef, visualRef } = useLandingMotion();
   const t = (zh: string, en: string) => (language === "en" ? en : zh);
   const scrollTo = (id: string) =>
     document.getElementById(id)?.scrollIntoView({
@@ -97,7 +99,8 @@ export function LandingPage() {
     },
   ];
   return (
-    <main className="fc-landing">
+    <main ref={rootRef} className="fc-landing">
+      <div className="fc-scroll-progress" aria-hidden="true" />
       <div className="fc-hero-wrap">
         <nav className="fc-site-nav" aria-label={t("主要導覽", "Main navigation")}>
           <Link to="/" className="fc-wordmark">
@@ -179,22 +182,24 @@ export function LandingPage() {
               <ArrowDown size={16} />
             </button>
           </div>
-          <div className="fc-hero-visual">
+          <div ref={visualRef} className="fc-hero-visual">
             <div className="fc-orbit fc-orbit-one" />
             <div className="fc-orbit fc-orbit-two" />
             <div className="fc-hero-glow" />
             <span className="fc-visual-coordinate">FLOWCHARGE / 01</span>
-            <img
-              className="fc-robot-image"
-              src={asset("flowcharge-real.webp")}
-              alt={t(
-                "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
-                "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
-              )}
-              width="1122"
-              height="1402"
-              fetchPriority="high"
-            />
+            <div className="fc-robot-stage">
+              <img
+                className="fc-robot-image"
+                src={asset("flowcharge-real.webp")}
+                alt={t(
+                  "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
+                  "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
+                )}
+                width="1122"
+                height="1402"
+                fetchPriority="high"
+              />
+            </div>
             <div className="fc-floor-shadow" />
             {features.map((f, i) => (
               <button
@@ -202,15 +207,24 @@ export function LandingPage() {
                 type="button"
                 className={`fc-hotspot ${f.position} ${feature === i ? "is-active" : ""}`}
                 onClick={() => setFeature(i)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType !== "touch") setFeature(i);
+                }}
+                onFocus={() => setFeature(i)}
                 aria-pressed={feature === i}
               >
                 <f.icon size={17} />
                 <span>{t(f.zh, f.en)}</span>
               </button>
             ))}
-            <div className="fc-feature-caption" aria-live="polite">
-              <span>0{feature + 1}</span>
-              <p>{t(features[feature].body, features[feature].english)}</p>
+            <div className="fc-feature-caption" aria-live="polite" aria-atomic="true">
+              <div className="fc-caption-content" key={`${feature}-${language}`}>
+                <span>0{feature + 1}</span>
+                <p>
+                  <strong>{t(features[feature].zh, features[feature].en)}</strong>
+                  {t(features[feature].body, features[feature].english)}
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -222,7 +236,7 @@ export function LandingPage() {
         </div>
       </div>
       <section id="experience" className="fc-section">
-        <div className="fc-section-title">
+        <div className="fc-section-title" data-reveal>
           <div>
             <p className="fc-eyebrow">{t("從一個需求開始", "MADE FOR YOUR VISIT")}</p>
             <h2>{t("讓行程，少一點奔波。", "More exploring. Less running around.")}</h2>
@@ -233,7 +247,12 @@ export function LandingPage() {
         </div>
         <div className="fc-story-grid">
           {stories.map((s, i) => (
-            <article className={`fc-story fc-story-${s.color}`} key={s.english}>
+            <article
+              className={`fc-story fc-story-${s.color}`}
+              key={s.english}
+              data-reveal
+              style={{ transitionDelay: `${i * 100}ms` }}
+            >
               <div>
                 <s.icon size={25} />
                 <span>0{i + 1}</span>
@@ -257,7 +276,7 @@ export function LandingPage() {
       </section>
       <section id="film" ref={filmRef} className="fc-film-section">
         <div className="fc-section fc-film-layout">
-          <div>
+          <div data-reveal>
             <p className="fc-eyebrow">{t("看看它如何運作", "MEET FLOWCHARGE")}</p>
             <h2>
               {t("從網頁上的請求，", "From a tap on your phone")}
@@ -276,7 +295,7 @@ export function LandingPage() {
               </span>
             </div>
           </div>
-          <div className="fc-video-frame">
+          <div className="fc-video-frame" data-reveal>
             {videoOpen ? (
               <iframe
                 title={t("FlowCharge 專案介紹影片", "FlowCharge project film")}
@@ -314,19 +333,19 @@ export function LandingPage() {
         </div>
       </section>
       <section className="fc-section fc-confidence">
-        <div className="fc-section-title">
+        <div className="fc-section-title" data-reveal>
           <div>
             <p className="fc-eyebrow">{t("服務背後的設計", "DESIGNED TO WORK TOGETHER")}</p>
             <h2>{t("每一步，都有確認。", "A service built on confirmation.")}</h2>
           </div>
         </div>
         <div className="fc-confidence-grid">
-          <article>
+          <article data-reveal>
             <ShieldCheck size={25} />
             <h3>{t("取放後，再確認完成", "Confirm before completing")}</h3>
             <p>{t("以槽位感測驗證實際取放結果。", "Slot sensing verifies physical handling.")}</p>
           </article>
-          <article>
+          <article data-reveal>
             <Bot size={25} />
             <h3>{t("感知環境，再前往", "Sense, then navigate")}</h3>
             <p>
@@ -336,7 +355,7 @@ export function LandingPage() {
               )}
             </p>
           </article>
-          <article>
+          <article data-reveal>
             <Globe2 size={25} />
             <h3>{t("換個場域，延伸服務", "Adapt to another venue")}</h3>
             <p>
@@ -348,7 +367,7 @@ export function LandingPage() {
           </article>
         </div>
       </section>
-      <section className="fc-final-cta">
+      <section className="fc-final-cta" data-reveal>
         <div>
           <p className="fc-eyebrow">{t("準備好體驗了嗎", "YOUR TURN")}</p>
           <h2>{t("從您的手機開始。", "Start with your phone.")}</h2>
@@ -377,15 +396,15 @@ export function LandingPage() {
           </Link>
         </div>
       </section>
-      <footer className="fc-site-footer">
+      <footer className="fc-site-footer" data-reveal>
         <span>FlowCharge · {t("智慧場域服務", "Smart venue services")}</span>
-        <div>
+        <div className="fc-console-links">
           <a
             href="https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true"
             target="_blank"
             rel="noopener noreferrer"
           >
-            {t("管理體驗", "Management experience")}
+            {t("體驗後台", "Experience console")}
           </a>
           <a
             href="https://alanlu01.github.io/smart-carrier-web/#/admin"

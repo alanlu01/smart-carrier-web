@@ -17,7 +17,7 @@ test("redesigned tracker follows streamed readiness, wrong-slot recovery and clo
   });
   await progress({
     status: "in_progress",
-    progress_state: "arrived",
+    progress_state: "navigating",
     expected_slot: 1,
     action_ready: true,
   });
@@ -36,6 +36,15 @@ test("redesigned tracker follows streamed readiness, wrong-slot recovery and clo
   );
   await page.goto("./#/call?location=E1");
   const guide = page.getByTestId("slot-instruction");
+  await expect(page.locator(".fc-travel")).toBeVisible();
+  const card = page.locator(".fc-tracker-card");
+  const initialFrame = (await card.boundingBox())!;
+  const story = page.locator(".fc-venue-ticker");
+  await expect(story).toBeVisible();
+  const storyBox = (await story.boundingBox())!;
+  expect(storyBox.y - initialFrame.y - initialFrame.height).toBe(16);
+  await page.screenshot({ path: "test-results/preview-live-travel.png", animations: "disabled" });
+  await progress({ progress_state: "arrived" });
   await expect(page.getByRole("heading", { name: "已抵達，準備槽位中，請暫勿取還" })).toBeVisible();
   await expect(guide).toHaveCount(0);
   await progress({
@@ -46,6 +55,7 @@ test("redesigned tracker follows streamed readiness, wrong-slot recovery and clo
     seconds: 45,
   });
   await expect(guide).toBeVisible();
+  expect((await card.boundingBox())!.height).toBe(initialFrame.height);
   await expect(page.getByTestId("action-countdown")).toBeVisible();
   await progress({ action_ready: false, progress_message: "目標槽供電異常，請暫勿操作" });
   await expect(guide).toHaveCount(0);
@@ -74,6 +84,8 @@ test("redesigned tracker follows streamed readiness, wrong-slot recovery and clo
     result_note: "Service point reached and slot 1 action confirmed",
   });
   await expect(page.getByRole("heading", { name: "歸還完成" })).toBeVisible();
+  expect((await card.boundingBox())!.height).toBe(initialFrame.height);
+  await expect(story).toBeVisible();
   await expect(page.getByRole("button", { name: "返回首頁", exact: true })).toBeInViewport();
   expect(writes).toEqual([]);
   await request.post(`${api}/qa/config`, { data: { order_stream: false } });

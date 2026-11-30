@@ -1,6 +1,11 @@
 import { useState } from "react";
 import {
+  BatteryCharging,
   Bot,
+  CloudUpload,
+  LoaderCircle,
+  ScanLine,
+  WifiOff,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -18,6 +23,7 @@ export type TaskPanelProps = {
   heading: string;
   detail: string;
   stage: number;
+  progressState?: string | null;
   finished: boolean;
   failed: boolean;
   action: "operate" | "restore" | null;
@@ -59,6 +65,45 @@ export function TaskPanel(p: TaskPanelProps) {
   const showSlot = p.action === "operate" && p.slot != null && !p.connectionLost && !p.finished;
   const alert = p.failed || p.action === "restore" || p.connectionLost || p.warning;
   const success = p.finished && !p.failed;
+  const motion = p.connectionLost
+    ? "offline"
+    : p.failed
+      ? "failed"
+      : success
+        ? "complete"
+        : p.action === "restore"
+          ? "restore"
+          : showSlot
+            ? p.kind === "return"
+              ? "insert"
+              : "take"
+            : alert
+              ? "paused"
+              : p.progressState === "verifying_action"
+                ? "verify"
+                : ["result_pending", "result_acked"].includes(p.progressState ?? "")
+                  ? "sync"
+                  : p.stage === 2
+                    ? "travel"
+                    : p.stage >= 3
+                      ? "prepare"
+                      : "wait";
+  const MotionIcon =
+    motion === "offline"
+      ? WifiOff
+      : success
+        ? CheckCircle2
+        : alert
+          ? TriangleAlert
+          : motion === "verify"
+            ? ScanLine
+            : motion === "sync"
+              ? CloudUpload
+              : motion === "prepare"
+                ? LoaderCircle
+                : motion === "wait"
+                  ? Clock3
+                  : Bot;
   const time =
     p.countdown == null
       ? "—"
@@ -83,6 +128,7 @@ export function TaskPanel(p: TaskPanelProps) {
     <section
       className={`fc-task ${alert ? "fc-task-alert" : ""}`}
       aria-label={t("任務追蹤", "Task tracking")}
+      data-motion={motion}
     >
       <header className="fc-task-meta">
         <span className="fc-service-tag">{tr(kind)}</span>
@@ -99,7 +145,7 @@ export function TaskPanel(p: TaskPanelProps) {
         </button>
       </header>
 
-      <div className="fc-task-main">
+      <div className="fc-task-main" key={`${motion}-${p.stage}`}>
         {p.connectionLost && (
           <div role="alert" className="fc-notice">
             <TriangleAlert size={20} />
@@ -113,7 +159,7 @@ export function TaskPanel(p: TaskPanelProps) {
           className={`fc-status-icon ${success ? "is-success" : alert ? "is-alert" : ""}`}
           aria-hidden="true"
         >
-          {success ? <CheckCircle2 /> : alert ? <TriangleAlert /> : <Bot />}
+          <MotionIcon />
         </div>
         <div className="fc-task-copy" aria-live="polite" aria-atomic="true">
           <p className="fc-eyebrow">
@@ -154,6 +200,10 @@ export function TaskPanel(p: TaskPanelProps) {
               <div>
                 <span>{t("指定槽位", "USE SLOT")}</span>
                 <strong data-testid="slot-number">
+                  <span className="fc-slot-motion" aria-hidden="true">
+                    <BatteryCharging />
+                    <i />
+                  </span>
                   {p.slot}
                   <small>{t("號槽", "")}</small>
                 </strong>
