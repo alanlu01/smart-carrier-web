@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as CallRouteImport } from './routes/call'
 import { Route as KnowledgeRouteImport } from './routes/knowledge'
+import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as TourismRouteImport } from './routes/tourism'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const KnowledgeRoute = KnowledgeRouteImport.update({
   path: '/knowledge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PreviewRoute = PreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TourismRoute = TourismRouteImport.update({
   id: '/tourism',
   path: '/tourism',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/call': typeof CallRoute
   '/knowledge': typeof KnowledgeRoute
+  '/preview': typeof PreviewRoute
   '/tourism': typeof TourismRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/call': typeof CallRoute
   '/knowledge': typeof KnowledgeRoute
+  '/preview': typeof PreviewRoute
   '/tourism': typeof TourismRoute
 }
 export interface FileRoutesById {
@@ -61,14 +69,22 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/call': typeof CallRoute
   '/knowledge': typeof KnowledgeRoute
+  '/preview': typeof PreviewRoute
   '/tourism': typeof TourismRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/call' | '/knowledge' | '/tourism'
+  fullPaths: '/' | '/admin' | '/call' | '/knowledge' | '/preview' | '/tourism'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/call' | '/knowledge' | '/tourism'
-  id: '__root__' | '/' | '/admin' | '/call' | '/knowledge' | '/tourism'
+  to: '/' | '/admin' | '/call' | '/knowledge' | '/preview' | '/tourism'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/call'
+    | '/knowledge'
+    | '/preview'
+    | '/tourism'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -76,6 +92,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   CallRoute: typeof CallRoute
   KnowledgeRoute: typeof KnowledgeRoute
+  PreviewRoute: typeof PreviewRoute
   TourismRoute: typeof TourismRoute
 }
 
@@ -109,6 +126,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KnowledgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/preview': {
+      id: '/preview'
+      path: '/preview'
+      fullPath: '/preview'
+      preLoaderRoute: typeof PreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tourism': {
       id: '/tourism'
       path: '/tourism'
@@ -124,6 +148,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   CallRoute: CallRoute,
   KnowledgeRoute: KnowledgeRoute,
+  PreviewRoute: PreviewRoute,
   TourismRoute: TourismRoute,
 }
 export const routeTree = rootRouteImport

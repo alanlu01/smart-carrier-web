@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 import tsconfigPaths from "vite-tsconfig-paths";
 
 export default defineConfig({
-  base: process.env.GITHUB_ACTIONS ? "/smart-carrier-web/" : "/",
+  base: process.env.VITE_BASE_PATH || (process.env.GITHUB_ACTIONS ? "/smart-carrier-web/" : "/"),
   plugins: [
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),

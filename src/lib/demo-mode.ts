@@ -1,3 +1,4 @@
+import { storageKey } from "./preview";
 /**
  * Local demo state for the end-to-end competition walkthrough.
  *
@@ -74,8 +75,8 @@ export type DemoState = {
   updatedAt: string;
 };
 
-const STORAGE_KEY = "flowcharge-demo-state-v2";
-const EVENT_NAME = "flowcharge-demo-state-change";
+const STORAGE_KEY = storageKey("flowcharge-demo-state-v2");
+const EVENT_NAME = storageKey("flowcharge-demo-state-change");
 
 export const DEMO_LOCATIONS: DemoLocation[] = [
   { code: "A1", name: "A 區入口", description: "主要入口大廳", floor: "1F", x: 2, y: 4 },

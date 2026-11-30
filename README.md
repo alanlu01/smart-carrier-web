@@ -117,3 +117,7 @@ The robot-only reconciliation endpoint is not called by the web client.
 資料與分類文案集中在 `src/data/venue/palace.json`；31 筆官方來源原文、72 則整理短文與重建腳本一併保留。實際使用觀光署景點資料集 7777（12 則整理主題）及平臺登錄的五類故宮資料集，並以官方展演頁補充。按 84 項內容計算，觀光署占 14.3%、政府資料開放平臺占 85.7%；72 則輪播全部有平臺來源。資料集登錄、原始 JSON 匯入與快照重建腳本一併保留。更換場域資訊的方法、來源、展示與測試步驟見 [docs/venue.md](docs/venue.md)。資訊內容設定與實體導航地圖、服務點配置分開管理。
 
 2026-10-02 的城市推薦、收藏與徽章已由這次場域知識庫取代；舊模組、資料與單元測試保留為歷史功能，詳見 [docs/tourism.md](docs/tourism.md) 與 [當時發布紀錄](docs/tourism-release-20261002.md)。
+
+## 新版介面預覽
+
+獨立預覽網址、部署隔離、模擬情境及測試方式，請見 [docs/ui-preview.md](docs/ui-preview.md)。正式 main 不由此分支自動替換。

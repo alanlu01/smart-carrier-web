@@ -1,3 +1,5 @@
+import { PREVIEW_ONLY, storageKey } from "@/lib/preview";
+import { TaskPanel } from "@/components/TaskPanel";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
@@ -292,6 +294,7 @@ function CallPage() {
     knowledge,
     topic,
   } = Route.useSearch();
+  const effectiveDemo = PREVIEW_ONLY || demoSearch;
   const knowledgeOpen = Boolean(knowledge || legacyTourism);
   const navigate = Route.useNavigate();
   const openKnowledge = (open: boolean, nextTopic?: "events" | "artifact" | "fact") =>
@@ -306,10 +309,10 @@ function CallPage() {
   const [loc, setLoc] = useState<Location | null>(null);
   const [locError, setLocError] = useState<string | null>(null);
   const [rich, setRich] = useState<RichTask | null>(() => {
-    if (demoSearch) return null;
+    if (effectiveDemo) return null;
     try {
       const saved = JSON.parse(
-        sessionStorage.getItem("carrier-active-order") ?? "null",
+        sessionStorage.getItem(storageKey("carrier-active-order")) ?? "null",
       ) as RichTask | null;
       return saved?.db?.id && !saved.demo ? saved : null;
     } catch {
@@ -321,7 +324,7 @@ function CallPage() {
   const [cart, setCart] = useState<Record<string, number>>({});
   const [allLocations, setAllLocations] = useState<Location[]>([]);
   const [aiOpen, setAiOpen] = useState(false);
-  const demoMode = Boolean(demoSearch);
+  const demoMode = Boolean(effectiveDemo);
   const [demoState, setDemoState] = useState<DemoState | null>(null);
   const [robotStatus, setRobotStatus] = useState<ApiRobotStatus | null>(null);
   const [robotStatusUnavailable, setRobotStatusUnavailable] = useState(false);
@@ -337,8 +340,9 @@ function CallPage() {
   useEffect(() => {
     if (demoMode) return;
     try {
-      if (rich && !rich.demo) sessionStorage.setItem("carrier-active-order", JSON.stringify(rich));
-      else sessionStorage.removeItem("carrier-active-order");
+      if (rich && !rich.demo)
+        sessionStorage.setItem(storageKey("carrier-active-order"), JSON.stringify(rich));
+      else sessionStorage.removeItem(storageKey("carrier-active-order"));
     } catch {
       /* Polling remains available when browser storage is blocked. */
     }
@@ -363,7 +367,7 @@ function CallPage() {
         setLocError(tr(`找不到地點代碼「${locCode}」`));
       }
     };
-    if (demoSearch) {
+    if (effectiveDemo) {
       loadLocalLocation();
       return () => {
         active = false;
@@ -388,7 +392,7 @@ function CallPage() {
     return () => {
       active = false;
     };
-  }, [locCode, demoSearch]);
+  }, [locCode, effectiveDemo]);
 
   useEffect(() => {
     if (!demoMode) return;
@@ -481,6 +485,13 @@ function CallPage() {
           status: "pending",
           location_code: demoTask.locationCode,
           created_at: demoTask.createdAt,
+          expected_slot:
+            kind === "return"
+              ? (demoState?.slots.findIndex((slot) => slot.status === "empty") ?? -1) + 1 || null
+              : kind === "powerbank"
+                ? (demoState?.slots.findIndex((slot) => slot.id === extras?.powerBankId) ?? -1) +
+                    1 || null
+                : null,
         },
         kind,
         summary,
@@ -600,7 +611,9 @@ function CallPage() {
   const robotStateHealthy = demoMode || (Boolean(robotStatus?.online) && liveSlotsHealthy);
 
   return (
-    <div className="min-h-screen bg-[hsl(220_20%_97%)] text-foreground">
+    <div
+      className={`fc-service-page ${rich ? "fc-has-task" : ""} ${view === "home" && !rich && !knowledgeOpen ? "fc-is-home" : ""} min-h-screen bg-[hsl(220_20%_97%)] text-foreground`}
+    >
       <div
         className="pointer-events-none fixed inset-x-0 top-0 z-0 h-[420px]"
         style={{
@@ -613,7 +626,7 @@ function CallPage() {
         style={{ background: "hsl(275 85% 65%)" }}
       />
 
-      <div className="relative z-10 mx-auto max-w-md px-5 pt-6 pb-28">
+      <div className="fc-service-shell relative z-10 mx-auto max-w-md">
         {/* Top bar */}
         <div className="flex items-center justify-between text-white">
           <div className="flex items-center gap-2">
@@ -635,66 +648,41 @@ function CallPage() {
           </div>
         </div>
 
-        {/* Location + robot */}
-        <div className="mt-5 rounded-2xl bg-white/15 p-4 text-white backdrop-blur-md">
-          {locError ? (
-            <div className="text-sm">{locError}</div>
-          ) : !loc ? (
-            <div className="flex items-center gap-2 text-sm opacity-90">
-              <Loader2 className="h-4 w-4 animate-spin" /> {tr("定位中...")}
-            </div>
-          ) : (
-            <div className="flex items-center justify-between">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1 text-[11px] opacity-80">
-                  <MapPin className="h-3 w-3" /> {tr("您目前位置")}
-                </div>
-                <div className="truncate text-base font-bold">{tr(loc.name)}</div>
-                <div className="font-mono text-[10px] uppercase opacity-70">{loc.code}</div>
-              </div>
-              <div className="shrink-0 text-right">
-                <div
-                  className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${robotStateHealthy ? "bg-emerald-400/25" : "bg-amber-400/25"}`}
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full ${robotStateHealthy ? "animate-pulse bg-emerald-300" : "bg-amber-300"}`}
-                  />{" "}
-                  {tr(robotStateText)}
-                </div>
-                <div className="mt-1 text-[10px] opacity-80">
-                  FlowBot #01 · {tr("電量")} {robotBatteryText}
-                </div>
-              </div>
-            </div>
-          )}
+        <div className="fc-compact-location">
+          <span>
+            <MapPin size={18} /> {loc ? `${loc.code} ${tr(loc.name)}` : locError || tr("定位中...")}
+          </span>
+          <span className="fc-connection">
+            <i className={robotStateHealthy ? "is-online" : ""} />
+            {rich ? tr("任務追蹤") : tr(robotStateHealthy ? "服務可用" : robotStateText)}
+          </span>
         </div>
-
-        {loc && (
-          <div className="mt-3">
-            <div className="grid grid-cols-3 gap-2 text-center text-[10px]">
-              <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
-                <div className="font-bold text-primary">{availableBanks.length}</div>
-                <div className="text-muted-foreground">{tr("可租借")}</div>
+        {!rich && loc && (
+          <div className="fc-availability" aria-label={tr("設備狀態")}>
+            <span>
+              <BatteryCharging size={18} />
+              {tr("可租借")} <b>{availableBanks.length}</b>
+            </span>
+            <span>
+              <PackageOpen size={18} />
+              {tr("可歸還槽")} <b>{emptySlots}</b>
+            </span>
+            <details>
+              <summary>{tr("車況")}</summary>
+              <div>
+                FlowBot #01 · {tr("電量")} {robotBatteryText}
+                {disabledSlots.length > 0 && (
+                  <p>
+                    {tr("停用槽位")} {disabledSlots.join("、")}
+                  </p>
+                )}
               </div>
-              <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
-                <div className="font-bold text-amber-600">{emptySlots}</div>
-                <div className="text-muted-foreground">{tr("可歸還槽")}</div>
-              </div>
-              <div className="rounded-xl bg-white/80 px-2 py-2 shadow-sm">
-                <div className="font-bold text-emerald-600">{robotBatteryText}</div>
-                <div className="text-muted-foreground">{tr("車載電量")}</div>
-              </div>
-            </div>
-            {disabledSlots.length > 0 && (
-              <div className="mt-2 rounded-lg bg-slate-900/70 px-3 py-1.5 text-center text-[10px] text-white">
-                {tr(`槽位 ${disabledSlots.join("、")} 維護停用，不提供租借或歸還`)}
-              </div>
-            )}
+            </details>
           </div>
         )}
 
         {/* Main card */}
-        <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-[0_20px_60px_-20px_rgba(20,60,120,0.35)]">
+        <div className={`fc-main-card ${rich ? "fc-tracker-card" : ""}`}>
           {rich ? (
             <TaskTracker
               key={rich.db.id}
@@ -788,7 +776,15 @@ function CallPage() {
             </>
           )}
         </div>
-        {showVenueTicker && <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />}
+        {showVenueTicker && !rich && (
+          <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />
+        )}
+        {showVenueTicker && rich && (
+          <details className="fc-waiting-story">
+            <summary>{tr("等候時，讀一則場域故事")}</summary>
+            <VenueTicker venue={activeVenue} priorityPaused={knowledgePaused} />
+          </details>
+        )}
         {!rich && !knowledgeOpen && view === "home" && (
           <div className="mt-4 rounded-3xl border border-white/60 bg-white p-5 shadow-sm">
             <VenueKnowledgeEntry
@@ -841,85 +837,85 @@ function HomeCards({
   onOpenAI: () => void;
   availableCount: number;
 }) {
+  const { language } = useLanguage();
+  const t = (zh: string, en: string) => (language === "en" ? en : zh);
+  const services = [
+    {
+      id: "powerbank",
+      icon: BatteryCharging,
+      title: "租借行動電源",
+      en: "Rent a power bank",
+      description: `可借 ${availableCount} 顆`,
+      english: `${availableCount} available`,
+      tint: "indigo",
+    },
+    {
+      id: "return",
+      icon: PackageOpen,
+      title: "歸還行動電源",
+      en: "Return power bank",
+      description: "讓機器人來收取",
+      english: "Arrange a collection",
+      tint: "orange",
+    },
+    {
+      id: "nav",
+      icon: Navigation,
+      title: "場域導航",
+      en: "Indoor guidance",
+      description: "前往您的目的地",
+      english: "Find your destination",
+      tint: "teal",
+    },
+    {
+      id: "callbot",
+      icon: PhoneCall,
+      title: "呼叫 FlowCharge",
+      en: "Call FlowCharge",
+      description: "前往鄰近服務點",
+      english: "Meet at a service point",
+      tint: "blue",
+    },
+    {
+      id: "shop",
+      icon: Coffee,
+      title: "飲料與零食",
+      en: "Drinks & snacks",
+      description: "配送功能展示",
+      english: "Delivery demo",
+      tint: "amber",
+    },
+    {
+      id: "ai",
+      icon: MessageCircle,
+      title: "AI 智慧客服",
+      en: "Service assistant",
+      description: "服務問題與協助",
+      english: "Questions & assistance",
+      tint: "purple",
+    },
+  ];
   return (
-    <div>
-      <h1 className="text-2xl font-black leading-tight tracking-tight">
-        {tr("您好，需要什麼服務？")}
-      </h1>
-      <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-        {tr("FlowCharge 可以協助您租借行動電源、購買飲料與零食、查詢場域路線，以及回答各種問題。")}
+    <div className="fc-home-services">
+      <p className="fc-eyebrow">{t("讓服務來到您附近", "SERVICE, CLOSER TO YOU")}</p>
+      <h1>{t("您好，需要什麼服務？", "How can we help?")}</h1>
+      <p className="fc-home-intro">
+        {t("選擇服務，接下來交給 FlowCharge。", "Choose a service. FlowCharge takes it from here.")}
       </p>
-
-      <button
-        onClick={() => onOpen("powerbank")}
-        className="group mt-5 flex w-full items-center gap-4 rounded-2xl p-5 text-left text-white shadow-lg shadow-indigo-500/30 active:scale-[0.99]"
-        style={{
-          background: "linear-gradient(135deg, hsl(238 82% 60%) 0%, hsl(268 82% 62%) 100%)",
-        }}
-      >
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur">
-          <BatteryCharging className="h-8 w-8" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-[10px] font-semibold uppercase tracking-wider opacity-80">
-            {tr("最推薦")}
-          </div>
-          <div className="text-lg font-black">{tr("租借行動電源")}</div>
-          <div className="text-xs opacity-90">{tr("手機快沒電了？立即租借。")}</div>
-          <div className="mt-1.5 flex items-center gap-3 text-[11px]">
-            <span className="rounded-full bg-white/20 px-2 py-0.5 font-semibold">
-              {tr("剩 {{count}} 顆", { count: availableCount })}
-            </span>
-            <span className="opacity-90">{tr("NT$ 20 起 / 小時")}</span>
-          </div>
-        </div>
-        <ChevronRight className="h-5 w-5 shrink-0 opacity-80 transition group-hover:translate-x-1" />
-      </button>
-
-      <div className="mt-3 grid grid-cols-2 gap-3">
-        <FeatureCard
-          onClick={() => onOpen("return")}
-          icon={PackageOpen}
-          title="歸還行動電源"
-          desc="掃碼快速歸還"
-          tint="hsl(238 82% 60%)"
-        />
-        <FeatureCard
-          onClick={() => onOpen("shop")}
-          icon={Coffee}
-          title="飲料與零食"
-          desc="機器人配送 Demo"
-          tint="hsl(30 95% 55%)"
-        />
-        <FeatureCard
-          onClick={() => onOpen("nav")}
-          icon={Navigation}
-          title="場域導航"
-          desc="尋找店家與設施"
-          tint="hsl(150 70% 42%)"
-        />
-        <FeatureCard
-          onClick={onOpenAI}
-          icon={MessageCircle}
-          title="AI 智慧客服"
-          desc="即時解答疑問"
-          tint="hsl(275 85% 60%)"
-        />
+      <div className="fc-service-grid">
+        {services.map((service) => (
+          <button
+            key={service.id}
+            type="button"
+            className={`fc-service-tile fc-tile-${service.tint}`}
+            onClick={() => (service.id === "ai" ? onOpenAI() : onOpen(service.id as View))}
+          >
+            <service.icon size={26} />
+            <strong>{t(service.title, service.en)}</strong>
+            <span>{t(service.description, service.english)}</span>
+          </button>
+        ))}
       </div>
-
-      <button
-        onClick={() => onOpen("callbot")}
-        className="group mt-3 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed border-[hsl(190_85%_45%)]/40 bg-[hsl(190_85%_50%)]/5 p-4 text-left hover:bg-[hsl(190_85%_50%)]/10 active:scale-[0.99]"
-      >
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[hsl(190_85%_50%)]/15 text-[hsl(190_85%_38%)]">
-          <PhoneCall className="h-6 w-6" />
-        </div>
-        <div className="min-w-0 flex-1">
-          <div className="text-sm font-bold">{tr("呼叫 FlowCharge")}</div>
-          <div className="text-[11px] text-muted-foreground">{tr("讓機器人前往您的位置")}</div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-muted-foreground transition group-hover:translate-x-1" />
-      </button>
     </div>
   );
 }
@@ -1885,7 +1881,7 @@ function fakeReply(q: string, availableCount: number): { text: string; suggestSt
 }
 
 /* ============= Task Tracker (local Demo state or live API status) ============= */
-function TaskTracker({
+export function TaskTracker({
   rich,
   loc,
   onCancel,
@@ -1904,8 +1900,6 @@ function TaskTracker({
   const demo = rich.demo === true;
   const [demoStage, setDemoStage] = useState<SimStage>("pending");
   const [now, setNow] = useState(Date.now);
-  const [wrongSlotAlertOpen, setWrongSlotAlertOpen] = useState(false);
-  const seenWrongSlotEvents = useRef(new Set<string>());
   const slotTask = rich.kind === "powerbank" || rich.kind === "return";
   const action = slotTask && !demo ? powerBankAction(rich.db) : null;
   const secondsRemaining = deadlineSeconds(rich.db.action_deadline, now);
@@ -1921,20 +1915,6 @@ function TaskTracker({
   const hasUnverifiedSlots = Boolean(rich.db.unverified_slots?.length);
   const showRestoration =
     action === "restore" && canGuide && (!hasUnverifiedSlots || Boolean(knownWrongSlots));
-  const wrongSlotEvent =
-    rich.db.progress_event_id ??
-    `${rich.db.id}:${rich.db.progress_updated_at ?? "unknown"}:${knownWrongSlots}`;
-
-  useEffect(() => {
-    if (!showRestoration) {
-      setWrongSlotAlertOpen(false);
-      return;
-    }
-    if (seenWrongSlotEvents.current.has(wrongSlotEvent)) return;
-    seenWrongSlotEvents.current.add(wrongSlotEvent);
-    setWrongSlotAlertOpen(true);
-  }, [showRestoration, wrongSlotEvent]);
-
   useEffect(() => {
     if (!demo || !rich.demoTaskId) return;
     const refresh = () => {
@@ -2052,204 +2032,44 @@ function TaskTracker({
     callbot: "呼叫機器人",
   }[rich.kind];
 
+  if (!slotTask && actionRequired) {
+    detail =
+      rich.kind === "nav"
+        ? "跟隨機器人前往目的地"
+        : rich.kind === "shop"
+          ? "請從機器人商品出口拿取商品"
+          : "機器人已到達您的位置";
+  }
+  const friendlyDetail =
+    /[\u3400-\u9fff]/.test(detail) || !detail
+      ? detail
+      : terminalError
+        ? "任務未完成，請返回首頁重新建立需求。"
+        : "請依畫面指示等候機器人確認。";
   return (
-    <div>
-      {/* Header */}
-      <div className="text-center">
-        <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-semibold text-primary">
-          <Sparkles className="h-3 w-3" /> {tr(kindLabel)}
-        </div>
-        <div className="mt-2 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
-          {tr("訂單 #{{number}}", { number: rich.extras?.orderNo ?? "—" })}
-        </div>
-        <h2 className="mt-1 text-xl font-black">{tr(heading)}</h2>
-        {detail && <p className="text-xs text-muted-foreground">{tr(detail)}</p>}
-      </div>
-
-      {connectionLost && !demo && (
-        <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{tr("連線暫時中斷，畫面保留最後狀態；恢復連線後會自動更新。")}</span>
-        </div>
-      )}
-
-      {rich.db.result_note && !terminalError && (
-        <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">{tr(rich.db.result_note)}</p>
-      )}
-      {slotTask && !finished && !cancelling && hasUnverifiedSlots && (
-        <p role="status" className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-          {tr("部分槽位狀態待確認")} · {rich.db.unverified_slots?.join("、")}
-        </p>
-      )}
-      {waitingWarning && (
-        <div
-          role="alert"
-          className="mt-3 rounded-xl border border-amber-400 bg-amber-50 p-3 text-sm font-bold text-amber-900"
-        >
-          {tr("操作即將逾時，請依指定槽位完成操作。")}
-        </div>
-      )}
-
-      {/* Robot animation */}
-      <div className="mt-5 flex justify-center">
-        <div className="relative flex h-32 w-32 items-center justify-center rounded-full bg-primary/5">
-          {!arrived && currentStageIndex >= 1 && (
-            <>
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary/20" />
-              <span className="absolute inline-flex h-24 w-24 animate-pulse rounded-full bg-primary/10" />
-            </>
-          )}
-          {arrived && !finished && (
-            <span className="absolute inline-flex h-full w-full animate-pulse rounded-full bg-[hsl(30_95%_55%)]/30" />
-          )}
-          {terminalError ? (
-            <X className="relative h-16 w-16 text-destructive" />
-          ) : finished && current.key === "completed" ? (
-            <CheckCircle2 className="relative h-16 w-16 text-success" />
-          ) : (
-            <Bot className="relative h-14 w-14 text-primary" />
-          )}
-        </div>
-      </div>
-
-      {/* Progress timeline */}
-      <div className="mt-6 space-y-2">
-        {STAGES.map((s, i) => {
-          const done = i < currentStageIndex;
-          const active = i === currentStageIndex;
-          return (
-            <div key={s.key} className="flex items-center gap-3">
-              <div
-                className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold ${
-                  done
-                    ? "bg-success text-white"
-                    : active
-                      ? "bg-primary text-white"
-                      : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {done ? "✓" : i + 1}
-              </div>
-              <div className="flex-1">
-                <div
-                  className={`text-xs font-semibold ${active ? "text-primary" : done ? "text-foreground" : "text-muted-foreground"}`}
-                >
-                  {tr(s.label)}
-                </div>
-              </div>
-              {active && !finished && <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Kind-specific info panel */}
-      {(actionRequired || showRestoration) && (
-        <div
-          className={`mt-5 rounded-2xl border-2 p-4 text-center ${
-            showRestoration
-              ? "border-destructive/50 bg-destructive/10"
-              : "border-[hsl(30_95%_55%)]/40 bg-[hsl(30_95%_55%)]/8"
-          }`}
-        >
-          <div className="text-sm font-bold text-[hsl(30_95%_35%)]">{tr("FlowBot 已抵達")}</div>
-          <div className="mt-1 text-xs text-muted-foreground">
-            {showRestoration && restoreMessage}
-            {actionRequired &&
-              rich.kind === "powerbank" &&
-              tr("請從 {{slot}} 號槽取走行動電源", { slot: rich.db.expected_slot ?? tr("指定") })}
-            {rich.kind === "shop" && tr("請從機器人商品出口拿取商品")}
-            {actionRequired &&
-              rich.kind === "return" &&
-              tr("請將行動電源放入 {{slot}} 號槽", { slot: rich.db.expected_slot ?? tr("指定") })}
-            {rich.kind === "nav" && tr("跟隨機器人前往目的地")}
-            {rich.kind === "callbot" && tr("機器人已到達您的位置")}
-          </div>
-          {secondsRemaining !== null && (
-            <div className="mt-2 text-xs font-bold text-amber-700">
-              {tr("操作期限剩餘 {{seconds}} 秒", { seconds: secondsRemaining })}
-            </div>
-          )}
-        </div>
-      )}
-
-      {wrongSlotAlertOpen && showRestoration && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 px-5 backdrop-blur-sm">
-          <div
-            role="alertdialog"
-            aria-modal="true"
-            aria-labelledby="wrong-slot-title"
-            className="w-full max-w-sm rounded-3xl border-2 border-red-400 bg-white p-6 text-center shadow-2xl"
-          >
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-red-100">
-              <AlertTriangle className="h-9 w-9 text-red-600" />
-            </div>
-            <h3 id="wrong-slot-title" className="mt-4 text-xl font-black text-red-700">
-              {tr("操作槽位錯誤")}
-            </h3>
-            <p className="mt-2 text-sm font-semibold text-slate-700">{restoreMessage}</p>
-            <button
-              type="button"
-              onClick={() => setWrongSlotAlertOpen(false)}
-              className="mt-5 w-full rounded-xl bg-red-600 py-3 text-sm font-bold text-white hover:bg-red-700"
-            >
-              {tr("我知道了")}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* Completed order QR */}
-      {finished && current.key === "completed" && rich.kind === "powerbank" && (
-        <div className="mt-5 rounded-2xl bg-secondary p-4 text-center">
-          <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-xl border-2 border-border bg-white">
-            <QrCode className="h-16 w-16" />
-          </div>
-          <div className="mt-2 text-[10px] text-muted-foreground">{tr("出示此 QR Code 歸還")}</div>
-          {rich.extras?.plan && (
-            <div className="mt-2 text-xs">
-              <div>
-                {rich.extras.powerBankId} · {tr(rich.extras.plan.label)}
-              </div>
-              <div className="text-muted-foreground">
-                {new Date().toLocaleTimeString(language === "en" ? "en-US" : "zh-TW")} ·{" "}
-                {tr("開始租借")}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Location */}
-      <div className="mt-4 rounded-xl bg-secondary p-3 text-xs">
-        <Row k="服務位置" v={loc?.name ?? rich.db.location_code} />
-        {rich.extras?.destName && <Row k="目的地" v={rich.extras.destName} />}
-        {rich.extras?.total !== undefined && <Row k="訂單金額" v={`NT$ ${rich.extras.total}`} />}
-      </div>
-
-      {/* Actions */}
-      {!finished && canCancel ? (
-        <button
-          onClick={onCancel}
-          className="mt-4 w-full rounded-xl border border-border py-3 text-sm font-medium hover:bg-secondary"
-        >
-          {tr("取消任務")}
-        </button>
-      ) : executing ? (
-        !cancelling &&
-        !syncingResult && (
-          <div className="mt-4 rounded-xl bg-secondary px-3 py-3 text-center text-xs font-medium text-muted-foreground">
-            {tr("機器人已開始執行，無法取消")}
-          </div>
-        )
-      ) : (
-        <button
-          onClick={onDone}
-          className="mt-4 w-full rounded-xl bg-primary py-3 text-sm font-semibold text-primary-foreground"
-        >
-          {tr("返回首頁")}
-        </button>
-      )}
-    </div>
+    <TaskPanel
+      kind={rich.kind}
+      orderNo={rich.extras?.orderNo ?? "—"}
+      heading={heading}
+      detail={finished && !terminalError ? "" : showRestoration ? restoreMessage : friendlyDetail}
+      stage={currentStageIndex}
+      finished={finished}
+      failed={terminalError}
+      action={showRestoration ? "restore" : actionRequired && slotTask ? "operate" : null}
+      slot={demo && canOperate ? (rich.db.expected_slot ?? 1) : rich.db.expected_slot}
+      countdown={secondsRemaining}
+      connectionLost={connectionLost}
+      warning={waitingWarning}
+      unverifiedSlots={rich.db.unverified_slots ?? undefined}
+      location={tr(loc?.name ?? rich.db.location_code)}
+      destination={rich.extras?.destName ? tr(rich.extras.destName) : undefined}
+      total={rich.extras?.total}
+      resultNote={rich.db.result_note}
+      bankId={rich.extras?.powerBankId}
+      plan={rich.extras?.plan?.label}
+      canCancel={!finished && canCancel}
+      onCancel={onCancel}
+      onDone={onDone}
+    />
   );
 }

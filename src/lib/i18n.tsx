@@ -1,9 +1,10 @@
+import { storageKey } from "./preview";
 import { Languages } from "lucide-react";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type Language = "zh-TW" | "en";
 
-const STORAGE_KEY = "smart-carrier-language";
+const STORAGE_KEY = storageKey("smart-carrier-language");
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
@@ -663,7 +664,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     }
     document.documentElement.lang = language === "en" ? "en" : "zh-Hant";
     document.title =
-      language === "en" ? "Smart Carrier — Smart Energy Delivery" : "Smart Carrier — 智慧能源配送";
+      language === "en" ? "FlowCharge — Smart Venue Services" : "FlowCharge — 智慧場域服務";
   }, [language]);
 
   const value = useMemo(

@@ -14,7 +14,9 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "test:tourism:ui": "playwright test",
     "test:venue:ui": "playwright test",
-    "test:admin:ui": "playwright test admin-locations.spec.ts"
+    "test:admin:ui": "playwright test admin-locations.spec.ts",
+    "test:preview:ui": "playwright test --config playwright.preview.config.ts",
+    "test:preview:live": "playwright test --config playwright.live-layout.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -1,4 +1,5 @@
 import { LocationsPanel } from "@/components/admin-locations";
+import { PREVIEW_ONLY } from "@/lib/preview";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
@@ -155,7 +156,8 @@ function TaskProgressSummary({ task }: { task: Task }) {
 
 function AdminPage() {
   useLanguage();
-  const { demo: demoMode } = Route.useSearch();
+  const { demo: demoSearch } = Route.useSearch();
+  const demoMode = PREVIEW_ONLY || demoSearch;
   const [tab, setTab] = useState<"tasks" | "locations" | "qr">("tasks");
   const [adminToken, setAdminToken] = useState<string | null>(null);
   const expireSession = useCallback(() => setAdminToken(null), []);
