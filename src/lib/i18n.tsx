@@ -8,6 +8,7 @@ const STORAGE_KEY = storageKey("smart-carrier-language");
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
+  ["開啟正式服務", "Open live service"],
   [
     "抵達後，請依畫面指定槽位放回行動電源。",
     "When the robot arrives, return your power bank to the indicated slot.",

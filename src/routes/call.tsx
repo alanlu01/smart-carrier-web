@@ -1,5 +1,7 @@
-import { PREVIEW_ONLY, storageKey } from "@/lib/preview";
+import { customerDemoMode, storageKey } from "@/lib/preview";
 import { TaskPanel } from "@/components/TaskPanel";
+import { DemoControls } from "@/components/DemoControls";
+import { demoProgress, selectDemoScenario } from "@/lib/demo-scenarios";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
@@ -40,6 +42,7 @@ import {
   getDemoState,
   subscribeDemoState,
   type DemoState,
+  type DemoTask,
 } from "@/lib/demo-mode";
 import {
   Bot,
@@ -78,6 +81,8 @@ import {
 
 const searchSchema = z.object({
   location: z.string().optional(),
+  scenario: z.string().optional(),
+  scenarioKind: z.enum(["return", "powerbank"]).optional(),
   demo: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
   tourism: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
   knowledge: z.preprocess((value) => value === true || value === "true", z.boolean()).optional(),
@@ -286,6 +291,25 @@ const STAGES: { key: SimStage; label: string; hint: string }[] = [
 ];
 
 function CallPage() {
+  const { demo } = Route.useSearch();
+  return <CustomerPage key={customerDemoMode(demo) ? "demo" : "live"} />;
+}
+
+function demoRich(task: DemoTask, previous?: RichTask | null): RichTask {
+  return {
+    db: {
+      ...demoProgress(task),
+      expected_slot: task.scenario ? (task.expectedSlot ?? 1) : (previous?.db.expected_slot ?? 1),
+    },
+    kind: task.kind,
+    summary: task.summary,
+    demo: true,
+    demoTaskId: task.id,
+    extras: { ...previous?.extras, orderNo: task.orderNo, powerBankId: task.powerBankId },
+  };
+}
+
+function CustomerPage() {
   useLanguage();
   const {
     location: locCode,
@@ -293,8 +317,10 @@ function CallPage() {
     tourism: legacyTourism,
     knowledge,
     topic,
+    scenario,
+    scenarioKind = "return",
   } = Route.useSearch();
-  const effectiveDemo = PREVIEW_ONLY || demoSearch;
+  const effectiveDemo = customerDemoMode(demoSearch);
   const knowledgeOpen = Boolean(knowledge || legacyTourism);
   const navigate = Route.useNavigate();
   const openKnowledge = (open: boolean, nextTopic?: "events" | "artifact" | "fact") =>
@@ -319,6 +345,8 @@ function CallPage() {
       return null;
     }
   });
+  const scenarioTaskId = useRef<string | null>(null);
+  const [scenarioVersion, setScenarioVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>("home");
   const [cart, setCart] = useState<Record<string, number>>({});
@@ -400,10 +428,25 @@ function CallPage() {
       const next = getDemoState();
       setDemoState(next);
       setAllLocations(next.locations);
+      if (!next.tasks.length) setView("home");
+      setRich((current) => {
+        if (!current?.demoTaskId) return current;
+        const task = next.tasks.find((item) => item.id === current.demoTaskId);
+        return task ? demoRich(task, current) : null;
+      });
     };
     refresh();
     return subscribeDemoState(refresh);
   }, [demoMode]);
+
+  useEffect(() => {
+    if (!demoMode || !scenario || !loc) return;
+    const task = selectDemoScenario(scenarioTaskId.current, scenario, scenarioKind, loc.code);
+    if (task) {
+      scenarioTaskId.current = task.id;
+      setRich(demoRich(task));
+    }
+  }, [demoMode, scenario, scenarioKind, loc, scenarioVersion]);
 
   useEffect(() => {
     if (demoMode) {
@@ -607,6 +650,7 @@ function CallPage() {
 
   return (
     <div
+      data-mode={demoMode ? "demo" : "live"}
       className={`fc-service-page ${rich ? "fc-has-task" : ""} ${view === "home" && !rich && !knowledgeOpen ? "fc-is-home" : ""} min-h-screen bg-[hsl(220_20%_97%)] text-foreground`}
     >
       <div
@@ -677,12 +721,19 @@ function CallPage() {
               key={rich.db.id}
               rich={rich}
               loc={loc!}
-              connectionLost={taskConnectionLost}
-              progressSynced={syncedTaskId === rich.db.id}
+              connectionLost={
+                taskConnectionLost ||
+                (demoMode &&
+                  demoState?.tasks.find((task) => task.id === rich.demoTaskId)?.scenario ===
+                    "offline")
+              }
+              progressSynced={demoMode || syncedTaskId === rich.db.id}
               onCancel={cancelTask}
               onDone={() => {
                 setRich(null);
                 setView("home");
+                if (demoMode)
+                  void navigate({ search: (previous) => ({ ...previous, scenario: undefined }) });
               }}
             />
           ) : knowledgeOpen ? (
@@ -692,6 +743,16 @@ function CallPage() {
               initialTab={topic}
               onBack={() => openKnowledge(false)}
             />
+          ) : !demoMode && locError ? (
+            <div role="alert" className="fc-service-error">
+              <p>{locError}</p>
+              <a
+                className="fc-button fc-button-primary"
+                href={`https://alanlu01.github.io/smart-carrier-web/#/call?location=${encodeURIComponent(locCode ?? "E1")}`}
+              >
+                {tr("開啟正式服務")}
+              </a>
+            </div>
           ) : view === "home" ? (
             <HomeCards
               onOpen={setView}
@@ -777,6 +838,25 @@ function CallPage() {
               onOpen={(selected) => openKnowledge(true, selected)}
             />
           </div>
+        )}
+        {demoMode && (
+          <DemoControls
+            kind={scenarioKind}
+            scenario={rich?.db.progress_state ? scenario : undefined}
+            onKind={(kind) =>
+              void navigate({ search: (previous) => ({ ...previous, scenarioKind: kind }) })
+            }
+            onScenario={(selected) => {
+              if (selected === scenario) setScenarioVersion((n) => n + 1);
+              else void navigate({ search: (previous) => ({ ...previous, scenario: selected }) });
+            }}
+            onResetTimer={() => setScenarioVersion((n) => n + 1)}
+            onHome={() => {
+              setRich(null);
+              setView("home");
+              void navigate({ search: (previous) => ({ ...previous, scenario: undefined }) });
+            }}
+          />
         )}
       </div>
 
@@ -1884,7 +1964,8 @@ export function TaskTracker({
   const [demoStage, setDemoStage] = useState<SimStage>("pending");
   const [now, setNow] = useState(Date.now);
   const slotTask = rich.kind === "powerbank" || rich.kind === "return";
-  const action = slotTask && !demo ? powerBankAction(rich.db) : null;
+  const simulateStages = demo && !rich.db.progress_state;
+  const action = slotTask && !simulateStages ? powerBankAction(rich.db) : null;
   const secondsRemaining = deadlineSeconds(rich.db.action_deadline, now);
   const canGuide = progressSynced && !connectionLost && secondsRemaining !== 0;
   const changedSlots = rich.db.changed_slots?.length
@@ -1942,7 +2023,7 @@ export function TaskTracker({
         : rich.db.status === "in_progress"
           ? "assigned"
           : "pending";
-  const activeStage = demo ? demoStage : liveStage;
+  const activeStage = simulateStages ? demoStage : liveStage;
   const current = STAGES.find((stage) => stage.key === activeStage) ?? STAGES[0];
   const currentStageIndex = Math.max(
     0,
@@ -1959,7 +2040,7 @@ export function TaskTracker({
   const syncingResult = ["result_pending", "result_acked"].includes(rich.db.progress_state ?? "");
   const cancelling = !finished && Boolean(rich.db.cancel_requested_at);
   const preparingSlots = action === "preparing" || (demo && slotTask && activeStage === "arrived");
-  const canOperate = demo ? activeStage === "serving" : action === "operate" && canGuide;
+  const canOperate = simulateStages ? activeStage === "serving" : action === "operate" && canGuide;
   const actionRequired =
     !finished &&
     !cancelling &&
@@ -1971,14 +2052,14 @@ export function TaskTracker({
     : tr("請將操作錯誤的槽位恢復原狀，等候機器人確認。");
 
   let heading =
-    demo && !terminalError
+    simulateStages && !terminalError
       ? current.label
       : taskProgressLabel({
           status: rich.db.status,
           progress_state: rich.db.progress_state ?? null,
           cancel_requested_at: rich.db.cancel_requested_at ?? null,
         });
-  let detail = demo ? current.hint : rich.db.progress_message || "請等候機器人回報進度。";
+  let detail = simulateStages ? current.hint : rich.db.progress_message || "請等候機器人回報進度。";
   if (terminalError) {
     heading = rich.db.status === "failed" ? "任務執行失敗" : "任務已取消";
     detail = rich.db.result_note || "如仍需要服務，請返回首頁重新建立任務。";

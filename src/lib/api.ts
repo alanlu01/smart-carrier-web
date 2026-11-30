@@ -1,4 +1,4 @@
-import { PREVIEW_ONLY } from "./preview";
+import { liveRequestsAllowed } from "./preview";
 export type TaskStatus = "pending" | "in_progress" | "done" | "cancelled" | "failed";
 export type TaskType = "borrow" | "return" | "delivery" | "navigation" | "callbot";
 
@@ -96,7 +96,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (PREVIEW_ONLY) throw new ApiError("Preview builds use simulated data only", 0);
+  if (!liveRequestsAllowed()) throw new ApiError("Demo routes use local data only", 0);
   const headers = new Headers(init?.headers);
   headers.set("Accept", "application/json");
   if (init?.body) headers.set("Content-Type", "application/json");
@@ -200,7 +200,7 @@ export function subscribeToOrder(
   onTask: (task: ApiTask) => void,
   onError: () => void,
 ) {
-  if (PREVIEW_ONLY) {
+  if (!liveRequestsAllowed()) {
     queueMicrotask(onError);
     return () => undefined;
   }

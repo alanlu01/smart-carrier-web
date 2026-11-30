@@ -994,3 +994,89 @@
   border-top: 0;
   border-radius: 0 0 5px 5px;
 }
+
+/* Glass depth stays still; only scrolling introduces the hero entrance/exit. */
+.fc-hero-copy {
+  padding: 26px;
+  border-radius: 28px;
+  border: 1px solid #ffffff52;
+  background: linear-gradient(135deg, #ffffff29, #ffffff0d);
+  backdrop-filter: blur(20px) saturate(130%);
+  box-shadow:
+    0 22px 55px #14589624,
+    inset 0 1px 0 #ffffff85;
+  transform: none;
+}
+.fc-hero-copy h1 {
+  text-shadow: 0 3px 18px #12579426;
+}
+.fc-motion-ready .fc-hero-copy {
+  opacity: calc(1 - var(--fc-hero-exit, 0) * 0.96);
+  transform: translateY(calc(var(--fc-hero-exit, 0) * -65px))
+    scale(calc(1 - var(--fc-hero-exit, 0) * 0.04));
+  transition:
+    opacity 280ms ease-out,
+    transform 400ms ease-out;
+}
+.fc-motion-ready .fc-hero-visual {
+  opacity: calc(1 - var(--fc-hero-exit, 0) * 0.8);
+  transform: translateY(calc(var(--fc-hero-exit, 0) * 55px))
+    scale(calc(1 - var(--fc-hero-exit, 0) * 0.05));
+  transition:
+    opacity 280ms ease-out,
+    transform 400ms ease-out;
+}
+.fc-hero-visual {
+  touch-action: pan-y pinch-zoom;
+}
+.fc-touch-hint {
+  display: none;
+}
+.fc-demo-links {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 10px 0;
+}
+.fc-demo-links > * {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  font-weight: 650;
+}
+.fc-service-page .fc-scenario-controls {
+  margin-top: 14px;
+}
+@media (hover: none) and (pointer: coarse) {
+  .fc-touch-hint {
+    display: block;
+    position: absolute;
+    top: -12px;
+    left: 0;
+    font-size: 12px;
+    color: #ffffffdf;
+    z-index: 3;
+  }
+}
+@media (max-width: 800px) {
+  .fc-hero-copy {
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+  .fc-hero-copy h1 {
+    font-size: clamp(27px, 8.2vw, 36px);
+  }
+  .fc-hero-copy > p {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-hero-copy,
+  .fc-hero-visual {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+.fc-service-error { padding: 20px 0; font-size: 14px; line-height: 1.7; text-align: center; }
+.fc-service-error > a { margin-top: 18px; }

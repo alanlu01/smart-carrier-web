@@ -39,6 +39,8 @@ import {
   resetDemoState,
   setDemoRobotMode,
   setDemoTaskStatus,
+  updateDemoState,
+  type DemoSlotStatus,
   subscribeDemoState,
   robotModeLabel,
   type DemoRobotMode,
@@ -157,21 +159,19 @@ function TaskProgressSummary({ task }: { task: Task }) {
 function AdminEntry() {
   const { demo } = Route.useSearch();
   useEffect(() => {
-    if (PREVIEW_ONLY)
-      window.location.replace(
-        `https://alanlu01.github.io/smart-carrier-web/#/admin${demo === false ? "" : "?demo=true"}`,
-      );
+    if (PREVIEW_ONLY && demo !== true)
+      window.location.replace("https://alanlu01.github.io/smart-carrier-web/#/admin");
   }, [demo]);
-  if (PREVIEW_ONLY) return <div className="p-6">{tr("開啟管理後台")}</div>;
-  return <AdminPage />;
+  if (PREVIEW_ONLY && demo !== true) return <div className="p-6">{tr("開啟管理後台")}</div>;
+  return <AdminPage key={String(demo)} />;
 }
 
 function AdminPage() {
   useLanguage();
   const { demo: demoSearch } = Route.useSearch();
-  const demoMode = PREVIEW_ONLY || demoSearch;
+  const demoMode = demoSearch === true;
   const [tab, setTab] = useState<"tasks" | "locations" | "qr">("tasks");
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminToken, setAdminToken] = useState<string | null>(demoMode ? "local-demo" : null);
   const expireSession = useCallback(() => setAdminToken(null), []);
 
   return (
@@ -983,6 +983,37 @@ function DemoRobotPanel({ state }: { state: DemoState }) {
         />
         <MiniMetric label={tr("可租借")} value={`${available} / 3`} icon={Bot} />
         <MiniMetric label={tr("可歸還槽")} value={`${empty} / 3`} icon={PackageOpen} />
+      </div>
+      <div className="grid gap-3 border-t p-4 sm:grid-cols-3">
+        {state.slots.map((slot, index) => (
+          <label key={slot.id} className="rounded-xl border p-3 text-xs">
+            {tr("槽位")} {index + 1}
+            <select
+              aria-label={`${tr("槽位")} ${index + 1}`}
+              value={slot.status}
+              className="mt-2 block w-full rounded-lg border bg-background p-2"
+              onChange={(event) => {
+                const status = event.target.value as DemoSlotStatus;
+                updateDemoState((next) => {
+                  next.slots[index].status = status;
+                  next.slots[index].label =
+                    status === "available"
+                      ? "可租借"
+                      : status === "empty"
+                        ? "空槽"
+                        : status === "charging"
+                          ? "充電中"
+                          : "使用中";
+                });
+              }}
+            >
+              <option value="available">{tr("可租借")}</option>
+              <option value="empty">{tr("空槽")}</option>
+              <option value="charging">{tr("充電中")}</option>
+              <option value="rented">{tr("使用中")}</option>
+            </select>
+          </label>
+        ))}
       </div>
       {state.robot.mode === "emergency" && (
         <div className="mx-4 mb-4 flex items-center gap-2 rounded-xl bg-red-50 px-3 py-2 text-xs font-medium text-red-700">

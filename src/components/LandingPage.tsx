@@ -113,7 +113,7 @@ export function LandingPage() {
             <button type="button" onClick={() => scrollTo("experience")} className="fc-nav-link">
               {t("服務介紹", "Services")}
             </button>
-            <Link to="/preview" search={{ scenario: "serving" }} className="fc-nav-link">
+            <Link to="/preview" search={{}} className="fc-nav-link">
               {t("操作體驗", "Interactive experience")}
             </Link>
             <a
@@ -128,7 +128,7 @@ export function LandingPage() {
           </div>
         </nav>
         <section className="fc-hero">
-          <div className="fc-hero-copy">
+          <div className="fc-hero-copy" data-hero-reveal>
             <div className="fc-hero-kicker">
               <span />
               {t("智慧場域服務機器人", "SMART VENUE SERVICE ROBOT")}
@@ -147,8 +147,8 @@ export function LandingPage() {
             <div className="fc-hero-buttons">
               <Link
                 to="/call"
-                preload="render"
-                search={{ location: "E1", demo: true }}
+                preload={false}
+                search={{ location: "E1", demo: false }}
                 className="fc-button fc-button-white"
               >
                 {t("體驗服務", "Try the experience")}
@@ -182,11 +182,12 @@ export function LandingPage() {
               <ArrowDown size={16} />
             </button>
           </div>
-          <div ref={visualRef} className="fc-hero-visual">
+          <div ref={visualRef} className="fc-hero-visual" data-hero-reveal>
             <div className="fc-orbit fc-orbit-one" />
             <div className="fc-orbit fc-orbit-two" />
             <div className="fc-hero-glow" />
             <span className="fc-visual-coordinate">FLOWCHARGE / 01</span>
+            <span className="fc-touch-hint">{t("左右拖曳車體", "Drag the robot sideways")}</span>
             <div className="fc-robot-stage">
               <img
                 className="fc-robot-image"
@@ -265,7 +266,7 @@ export function LandingPage() {
                   <ChevronRight size={18} />
                 </Link>
               ) : (
-                <Link to="/call" search={{ location: "E1", demo: true }}>
+                <Link to="/call" search={{ location: "E1", demo: false }}>
                   {t("開始體驗", "Explore")}
                   <ChevronRight size={18} />
                 </Link>
@@ -381,17 +382,13 @@ export function LandingPage() {
         <div>
           <Link
             to="/call"
-            search={{ location: "E1", demo: true }}
+            search={{ location: "E1", demo: false }}
             className="fc-button fc-button-primary"
           >
             {t("開啟服務體驗", "Try the service")}
             <ArrowRight size={18} />
           </Link>
-          <Link
-            to="/preview"
-            search={{ scenario: "serving" }}
-            className="fc-button fc-button-outline"
-          >
+          <Link to="/preview" search={{}} className="fc-button fc-button-outline">
             {t("操作體驗", "Interactive experience")}
           </Link>
         </div>
@@ -399,13 +396,9 @@ export function LandingPage() {
       <footer className="fc-site-footer" data-reveal>
         <span>FlowCharge · {t("智慧場域服務", "Smart venue services")}</span>
         <div className="fc-console-links">
-          <a
-            href="https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link to="/admin" search={{ demo: true }}>
             {t("體驗後台", "Experience console")}
-          </a>
+          </Link>
           <a
             href="https://alanlu01.github.io/smart-carrier-web/#/admin"
             target="_blank"

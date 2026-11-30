@@ -46,6 +46,9 @@ export type DemoTask = {
   powerBankId?: string;
   quantity?: number;
   note?: string;
+  scenario?: string;
+  actionDeadline?: string;
+  expectedSlot?: number;
 };
 
 export type DemoRobot = {
@@ -271,6 +274,8 @@ export function setDemoTaskStatus(taskId: string, status: DemoTask["status"]) {
     const task = state.tasks.find((item) => item.id === taskId);
     if (!task) return;
     task.status = status;
+    delete task.scenario;
+    delete task.actionDeadline;
     task.stage =
       status === "done" ? "completed" : status === "in_progress" ? "assigned" : task.stage;
     task.updatedAt = new Date().toISOString();
@@ -290,17 +295,22 @@ export function removeDemoTask(taskId: string) {
   });
 }
 
-export function advanceDemoTask(taskId: string) {
+export function advanceDemoTask(taskId: string, allowManual = false) {
   return updateDemoState((state) => {
     const task = state.tasks.find((item) => item.id === taskId);
     if (
       !task ||
+      (task.scenario && !allowManual) ||
       task.status === "cancelled" ||
       task.status === "failed" ||
       task.stage === "completed"
     )
       return;
 
+    if (allowManual) {
+      delete task.scenario;
+      delete task.actionDeadline;
+    }
     const stages: DemoStage[] = [
       "pending",
       "assigned",
@@ -370,7 +380,7 @@ export function advanceAllDemoTasks() {
   const active = state.tasks.find(
     (task) => task.status === "pending" || task.status === "in_progress",
   );
-  if (active) return advanceDemoTask(active.id);
+  if (active) return advanceDemoTask(active.id, true);
   return state;
 }
 

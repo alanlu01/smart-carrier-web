@@ -1,5 +1,47 @@
 import { test, expect } from "@playwright/test";
 
+// All live HTTP traffic in this suite is intercepted; no physical task can be submitted.
+test.beforeEach(async ({ context }) => {
+  await context.route("**/api/v1/**", async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() !== "GET") return route.abort();
+    if (path === "/api/v1/locations")
+      return route.fulfill({
+        json: [
+          { code: "E1", name: "正式測試位置", floor: "3F", x: 1, y: 2, yaw: 0, description: null },
+        ],
+      });
+    if (path === "/api/v1/robots/R1/status")
+      return route.fulfill({
+        json: {
+          id: "R1",
+          online: true,
+          mode: "idle",
+          battery: 80,
+          location_code: "E1",
+          x: 1,
+          y: 2,
+          yaw: 0,
+          last_seen_at: new Date().toISOString(),
+          current_task_id: null,
+          claimed_task_ids: [],
+          slots: ["full", "ready", "empty"].map((status, index) => ({
+            slot: index + 1,
+            bank_id: `REAL-${index + 1}`,
+            enabled: true,
+            sensor_ok: true,
+            status,
+            charge: index === 2 ? 0 : 100,
+            voltage: 5,
+            current: 0.1,
+            updated_at: new Date().toISOString(),
+          })),
+        },
+      });
+    return route.abort();
+  });
+});
+
 test("landing: real image, isolated links, bilingual and click-to-load film", async ({ page }) => {
   const errors: string[] = [];
   const api: string[] = [];
@@ -87,7 +129,7 @@ for (const [width, height] of [
     });
     await page.goto("./#/preview?scenario=serving");
     await page.reload();
-    await expect(page.getByTestId("slot-number")).toContainText("1");
+    await expect(page.getByTestId("slot-number")).toContainText("3");
     await expect(page.getByTestId("action-countdown")).toBeVisible();
     const history = await page.locator(".fc-task-history summary").boundingBox();
     expect(history!.y + history!.height).toBeLessThanOrEqual(height);
@@ -172,7 +214,7 @@ test("direct customer links cannot contact the live API; storage stays separate"
   page.on("request", (r) => {
     if (r.url().includes("/api/v1/")) api.push(r.url());
   });
-  await page.goto("./#/call?location=E1&demo=false");
+  await page.goto("./#/call?location=E1&demo=true");
   await expect(page.locator(".fc-service-tile")).toHaveCount(6);
   await page.waitForTimeout(500);
   const keys = await page.evaluate(() => Object.keys(localStorage));
@@ -247,7 +289,7 @@ test("product copy, exploration guide and existing management destinations", asy
   await expect(page.getByRole("link", { name: "操作體驗", exact: true })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "體驗後台", exact: true })).toHaveAttribute(
     "href",
-    "https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true",
+    /#\/admin\?demo=true$/,
   );
   for (const link of await page.getByRole("link", { name: "管理後台", exact: true }).all())
     await expect(link).toHaveAttribute(
@@ -262,7 +304,8 @@ test("product copy, exploration guide and existing management destinations", asy
   );
   await page.goto("./#/admin?demo=true");
   await page.reload();
-  await expect(page).toHaveURL("https://alanlu01.github.io/smart-carrier-web/#/admin?demo=true");
+  await expect(page.getByRole("button", { name: "重設 Demo", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "管理員登入" })).toHaveCount(0);
 });
 
 test("neutral glass tiles color only counts, including orange zero values", async ({ page }) => {
@@ -430,4 +473,156 @@ test("rental form steps and return form share a stable frame in both languages",
     expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(1);
     await page.locator(".fc-flow-card > button").click();
   }
+});
+
+test("live and Demo use the same customer shell with distinct data and controls", async ({
+  page,
+}) => {
+  const calls: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1/")) calls.push(r.url());
+  });
+  await page.goto("./#/call?location=E1&demo=false");
+  await expect(page.locator(".fc-service-page")).toHaveAttribute("data-mode", "live");
+  await expect(page.locator(".fc-compact-location")).toContainText("正式測試位置");
+  await expect(page.locator(".fc-service-tile")).toHaveCount(6);
+  await expect(page.getByTestId("demo-controls")).toHaveCount(0);
+  expect(calls.some((url) => url.endsWith("/robots/R1/status"))).toBe(true);
+  const liveBackground = await page.locator(".fc-service-page > div").first().getAttribute("style");
+  const before = calls.length;
+  await page.goto("./#/call?location=E1&demo=true");
+  await page.reload();
+  await expect(page.locator(".fc-service-page")).toHaveAttribute("data-mode", "demo");
+  await expect(page.locator(".fc-service-tile")).toHaveCount(6);
+  await expect(page.locator(".fc-compact-location")).toContainText("電梯旁");
+  await expect(page.getByTestId("demo-controls")).toBeVisible();
+  expect(await page.locator(".fc-service-page > div").first().getAttribute("style")).toBe(
+    liveBackground,
+  );
+  expect(calls.length).toBe(before);
+});
+
+test("Demo backend configures slots and resets the customer in another tab without API calls", async ({
+  page,
+  context,
+}) => {
+  const calls: string[] = [];
+  context.on("request", (r) => {
+    if (r.url().includes("/api/v1/")) calls.push(r.url());
+  });
+  await page.goto("./#/call?location=E1&demo=true&scenario=serving");
+  await expect(page.getByTestId("slot-instruction")).toBeVisible();
+  const admin = await context.newPage();
+  await admin.goto(new URL("#/admin?demo=true", page.url()).href);
+  await expect(admin.getByRole("button", { name: "重設 Demo", exact: true })).toBeVisible();
+  await expect(admin.getByText(/· 歸還行動電源/)).toBeVisible();
+  admin.once("dialog", (d) => d.accept());
+  await admin.getByRole("button", { name: "重設 Demo", exact: true }).click();
+  await expect(page.locator(".fc-service-tile")).toHaveCount(6);
+  await admin.getByLabel("槽位 1", { exact: true }).selectOption("empty");
+  await expect(page.getByTestId("availability-rent").locator("b")).toHaveText("1");
+  await expect(page.getByTestId("availability-return").locator("b")).toHaveText("2");
+  expect(calls).toEqual([]);
+});
+
+test("touch dragging tilts the robot and releases it; hero glass returns after scrolling", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  const page = await context.newPage();
+  await page.goto(baseURL!);
+  const visual = page.locator(".fc-hero-visual");
+  await visual.scrollIntoViewIfNeeded();
+  await expect(page.locator(".fc-touch-hint")).toBeVisible();
+  const box = (await visual.boundingBox())!;
+  const point = {
+    clientX: box.x + box.width / 2,
+    clientY: box.y + box.height / 2,
+    pointerId: 1,
+    pointerType: "touch",
+    bubbles: true,
+  };
+  await visual.dispatchEvent("pointerdown", point);
+  await visual.dispatchEvent("pointercancel", point);
+  const cdp = await context.newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x: point.clientX, y: point.clientY }],
+  });
+  await cdp.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x: point.clientX + 65, y: point.clientY }],
+  });
+  await expect
+    .poll(() =>
+      visual.evaluate((e) =>
+        parseFloat((e as HTMLElement).style.getPropertyValue("--fc-pointer-x")),
+      ),
+    )
+    .toBeGreaterThan(8);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect
+    .poll(() => visual.evaluate((e) => (e as HTMLElement).style.getPropertyValue("--fc-pointer-x")))
+    .toBe("0px");
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const copy = page.locator(".fc-hero-copy");
+  await expect.poll(() => copy.evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1);
+  expect(await copy.evaluate((e) => getComputedStyle(e).backdropFilter)).toContain("blur");
+  await page.evaluate(() => window.scrollTo(0, 350));
+  await expect
+    .poll(() => copy.evaluate((e) => Number(getComputedStyle(e).opacity)))
+    .toBeLessThan(0.9);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(() => copy.evaluate((e) => Number(getComputedStyle(e).opacity))).toBe(1);
+  await context.close();
+});
+
+test("live connection failure stays live and offers the existing service entry", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/**", (route) => route.abort());
+  await page.goto("./#/call?location=E1&demo=false");
+  await expect(page.locator(".fc-service-page")).toHaveAttribute("data-mode", "live");
+  await expect(page.getByRole("alert")).toContainText("服務暫時無法連線");
+  await expect(page.getByRole("link", { name: "開啟正式服務" })).toHaveAttribute(
+    "href",
+    "https://alanlu01.github.io/smart-carrier-web/#/call?location=E1",
+  );
+  await expect(page.getByTestId("demo-controls")).toHaveCount(0);
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem("flowcharge-ui-preview:flowcharge-demo-state-v2"),
+    ),
+  ).toBeNull();
+});
+
+test("normal rental creates a shared local task and backend completion updates the customer", async ({
+  page,
+  context,
+}) => {
+  const calls: string[] = [];
+  context.on("request", (r) => {
+    if (r.url().includes("/api/v1/")) calls.push(r.url());
+  });
+  await page.clock.install();
+  await page.goto("./#/call?location=E1&demo=true");
+  await page.locator(".fc-service-tile").first().click();
+  for (let i = 0; i < 3; i++)
+    await page.locator(".fc-flow-step").getByRole("button").first().click();
+  await page.getByRole("button", { name: "確認付款並租借", exact: true }).click();
+  await page.clock.runFor(1000);
+  await expect(page.locator(".fc-task")).toBeVisible();
+  const admin = await context.newPage();
+  await admin.goto(new URL("#/admin?demo=true", page.url()).href);
+  await expect(admin.getByRole("button", { name: "手動派發", exact: true })).toBeVisible();
+  await admin.getByRole("button", { name: "手動派發", exact: true }).click();
+  await expect(admin.getByRole("button", { name: "標記完成", exact: true })).toBeVisible();
+  await admin.getByRole("button", { name: "標記完成", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "租借完成", exact: true })).toBeVisible();
+  expect(calls).toEqual([]);
 });
