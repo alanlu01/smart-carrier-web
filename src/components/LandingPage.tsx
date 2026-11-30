@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -29,6 +29,21 @@ export function LandingPage() {
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   const [videoOpen, setVideoOpen] = useState(false);
+  const [filmVisible, setFilmVisible] = useState(false);
+  const filmRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setFilmVisible(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    if (filmRef.current) observer.observe(filmRef.current);
+    return () => observer.disconnect();
+  }, []);
   const [feature, setFeature] = useState(0);
   const features = [
     {
@@ -122,6 +137,7 @@ export function LandingPage() {
             <div className="fc-hero-buttons">
               <Link
                 to="/call"
+                preload="render"
                 search={{ location: "E1", demo: true }}
                 className="fc-button fc-button-white"
               >
@@ -164,7 +180,7 @@ export function LandingPage() {
             <span className="fc-visual-coordinate">FLOWCHARGE / 01</span>
             <img
               className="fc-robot-image"
-              src={asset("flowcharge-real.png")}
+              src={asset("flowcharge-real.webp")}
               alt={t(
                 "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
                 "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
@@ -238,7 +254,7 @@ export function LandingPage() {
           ))}
         </div>
       </section>
-      <section id="film" className="fc-film-section">
+      <section id="film" ref={filmRef} className="fc-film-section">
         <div className="fc-section fc-film-layout">
           <div>
             <p className="fc-eyebrow">{t("看看它如何運作", "MEET FLOWCHARGE")}</p>
@@ -280,13 +296,15 @@ export function LandingPage() {
                 onClick={() => setVideoOpen(true)}
                 aria-label={t("播放 FlowCharge 專案介紹影片", "Play the FlowCharge project film")}
               >
-                <img
-                  src={asset("flowcharge-design.png")}
-                  alt=""
-                  width="1397"
-                  height="1126"
-                  loading="lazy"
-                />
+                {filmVisible && (
+                  <img
+                    src={asset("flowcharge-design.webp")}
+                    alt=""
+                    width="1397"
+                    height="1126"
+                    loading="lazy"
+                  />
+                )}
                 <span className="fc-play-icon">
                   <CirclePlay size={54} strokeWidth={1.5} />
                 </span>

@@ -1,5 +1,6 @@
 import { TaskTracker } from "@/routes/call";
 import { useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 
 /** Uses the actual task presenter and its action_ready / freshness safety gates. */
 export function ScenarioTask({
@@ -11,6 +12,7 @@ export function ScenarioTask({
   kind: "return" | "powerbank";
   onHome: () => void;
 }) {
+  const navigate = useNavigate();
   const [started] = useState(() => new Date().toISOString());
   const [deadline] = useState(() => new Date(Date.now() + 60_000).toISOString());
   const states: Record<string, string> = {
@@ -60,9 +62,7 @@ export function ScenarioTask({
       progressSynced={scenario !== "offline"}
       connectionLost={scenario === "offline"}
       onCancel={onHome}
-      onDone={() => {
-        window.location.hash = "/call?location=E1&demo=true";
-      }}
+      onDone={() => void navigate({ to: "/call", search: { location: "E1", demo: true } })}
     />
   );
 }

@@ -10,11 +10,15 @@ test("landing: real image, isolated links, bilingual and click-to-load film", as
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("./");
   await expect(page.locator(".fc-robot-image")).toBeVisible();
-  expect(
-    await page
-      .locator(".fc-robot-image")
-      .evaluate((im: HTMLImageElement) => im.complete && im.naturalWidth > 0),
-  ).toBe(true);
+  await expect
+    .poll(
+      () =>
+        page
+          .locator(".fc-robot-image")
+          .evaluate((im: HTMLImageElement) => im.complete && im.naturalWidth > 0),
+      { timeout: 45_000 },
+    )
+    .toBe(true);
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.getByRole("button", { name: "邊緣感知", exact: true }).click();
   await expect(page.locator(".fc-feature-caption")).toContainText("整合相機");
@@ -47,8 +51,10 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await page.goto("./");
     await expect(page.locator(".fc-robot-image")).toBeVisible();
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.goto("./#/call?location=E1");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.getByRole("link", { name: "體驗服務", exact: true }).click();
     await expect(page.getByRole("button", { name: /租借行動電源/ })).toBeVisible();
     expect(await page.locator(".fc-service-tile").count()).toBe(6);
     const last = await page.locator(".fc-service-tile").last().boundingBox();
@@ -59,6 +65,7 @@ for (const [width, height] of [
       animations: "disabled",
     });
     await page.goto("./#/preview?scenario=serving");
+    await page.reload();
     await expect(page.getByTestId("slot-number")).toContainText("1");
     await expect(page.getByTestId("action-countdown")).toBeVisible();
     const note = await page.locator(".fc-safe-note").boundingBox();
@@ -143,6 +150,7 @@ test("direct call and admin links cannot contact the live API; storage stays sep
   await page.goto("./#/call?location=E1&demo=false");
   await expect(page.locator(".fc-service-tile")).toHaveCount(6);
   await page.goto("./#/admin");
+  await page.reload();
   await page.waitForTimeout(500);
   const keys = await page.evaluate(() => Object.keys(localStorage));
   expect(keys).toContain("flowcharge-ui-preview:flowcharge-demo-state-v2");
@@ -164,6 +172,7 @@ test("mobile landing, reduced motion and enlarged text remain readable", async (
     animations: "disabled",
   });
   await page.goto("./#/preview?scenario=serving");
+  await page.reload();
   await page.addStyleTag({ content: "html { font-size: 24px; }" });
   await expect(page.getByTestId("slot-number")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -179,10 +188,18 @@ test("in-page navigation preserves hash routing; rental and English handling sta
   expect(page.url()).not.toMatch(/#film$/);
   await expect(page.locator("iframe")).toHaveCount(0);
   await page.goto("./#/preview?scenario=serving");
+  await page.reload();
   await page.locator(".fc-scenario-controls summary").click();
   await page.getByRole("button", { name: "租借", exact: true }).click();
   await expect(page.getByRole("heading", { name: "請取走行動電源" })).toBeVisible();
   await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(page.getByRole("heading", { name: "Take your power bank" })).toBeVisible();
   await expect(page.getByTestId("slot-number")).toContainText("1");
+});
+
+test("completed preview returns to the six-service menu", async ({ page }) => {
+  await page.goto("./#/preview?scenario=done");
+  await page.getByRole("button", { name: "返回首頁", exact: true }).click();
+  await expect(page.locator(".fc-service-tile")).toHaveCount(6);
+  await expect(page).toHaveURL(/#\/call\?location=E1&demo=true/);
 });

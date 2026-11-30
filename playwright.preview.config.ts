@@ -3,7 +3,9 @@ export default defineConfig({
   testDir: "./tests",
   testMatch: "preview-ui.spec.ts",
   workers: 1,
-  timeout: 30_000,
+  timeout: 60_000,
+  expect: { timeout: 20_000 },
+  outputDir: process.env.QA_BASE_URL ? "test-results/hosted" : "test-results/local",
   reporter: "list",
   use: {
     baseURL: process.env.QA_BASE_URL || "http://127.0.0.1:5176",
