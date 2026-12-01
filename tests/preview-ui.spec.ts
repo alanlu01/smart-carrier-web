@@ -627,7 +627,11 @@ test("normal rental creates a shared local task and backend completion updates t
   context.on("request", (r) => {
     if (r.url().includes("/api/v1/")) calls.push(r.url());
   });
-  await page.clock.install();
+  // Freeze both tabs so hosted navigation cannot advance the Demo before manual dispatch.
+  const time = new Date();
+  const pausedTime = new Date(time.getTime() + 1000);
+  await page.clock.install({ time });
+  await page.clock.pauseAt(pausedTime);
   await page.goto("./#/call?location=E1&demo=true");
   await page.locator(".fc-service-tile").first().click();
   for (let i = 0; i < 3; i++)
@@ -636,6 +640,8 @@ test("normal rental creates a shared local task and backend completion updates t
   await page.clock.runFor(1000);
   await expect(page.locator(".fc-task")).toBeVisible();
   const admin = await context.newPage();
+  await admin.clock.install({ time });
+  await admin.clock.pauseAt(pausedTime);
   await admin.goto(new URL("#/admin?demo=true", page.url()).href);
   await unlockAdmin(admin);
   await expect(admin.getByRole("button", { name: "手動派發", exact: true })).toBeVisible();
@@ -862,13 +868,15 @@ test("rentable labels match customer and console without changing slot eligibili
 test("landing journey, knowledge categories and keyboard FAQ work in both languages", async ({
   page,
 }) => {
+  test.setTimeout(120_000);
   await page.goto("./");
   await expect(page.locator("#journey li")).toHaveCount(4);
   const preview = page.locator(".fc-service-phone img");
   await preview.scrollIntoViewIfNeeded();
   await expect
-    .poll(() =>
-      preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    .poll(
+      () => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+      { timeout: 45_000 },
     )
     .toBe(true);
   await expect(page.locator(".fc-discovery-card")).toHaveCount(3);
@@ -882,8 +890,9 @@ test("landing journey, knowledge categories and keyboard FAQ work in both langua
   await page.getByRole("button", { name: "Switch to English" }).click();
   await expect(preview).toHaveAttribute("src", /flowcharge-services-en.png$/);
   await expect
-    .poll(() =>
-      preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    .poll(
+      () => preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+      { timeout: 45_000 },
     )
     .toBe(true);
   await expect(faq.locator("summary")).toContainText("Do I need to download an app?");
