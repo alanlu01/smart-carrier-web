@@ -537,7 +537,7 @@ test("Demo backend configures slots and resets the customer in another tab witho
   await expect(page.locator(".fc-service-tile")).toHaveCount(6);
   await expect(page.getByTestId("slot-instruction")).toHaveCount(0);
   await admin.getByLabel("槽位 1", { exact: true }).selectOption("empty");
-  await expect(page.getByTestId("availability-rent").locator("b")).toHaveText("1");
+  await expect(page.getByTestId("availability-rent").locator("b")).toHaveText("0");
   await expect(page.getByTestId("availability-return").locator("b")).toHaveText("2");
   expect(calls.filter((url) => !url.endsWith("/api/v1/admin/login"))).toEqual([]);
   expect(calls.filter((url) => url.endsWith("/api/v1/admin/login"))).toHaveLength(1);
@@ -1030,6 +1030,104 @@ test("denied tilt can retry after reload and recover when the browser grants per
   await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "on");
   await context.close();
 });
+
+test("both home Demo entries reset to one rental and one return while refresh and the console preserve changes", async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("./#/call?location=E1&demo=true");
+  const rent = page.getByTestId("availability-rent").locator("b");
+  const returned = page.getByTestId("availability-return").locator("b");
+  await expect(rent).toHaveText("1");
+  await expect(returned).toHaveText("1");
+  const admin = await context.newPage();
+  await admin.goto(new URL("#/admin?demo=true", page.url()).href);
+  await unlockAdmin(admin);
+  for (const entry of [0, 1]) {
+    await admin.getByLabel("槽位 1", { exact: true }).selectOption("charging");
+    await admin.getByLabel("槽位 3", { exact: true }).selectOption("charging");
+    await expect(rent).toHaveText("0");
+    await expect(returned).toHaveText("0");
+    await page.reload();
+    await expect(rent).toHaveText("0");
+    await expect(returned).toHaveText("0");
+    await page.goto("./");
+    const link = page.getByRole("link", { name: "操作體驗", exact: true }).nth(entry);
+    await link.hover();
+    await expect(admin.getByLabel("槽位 1", { exact: true })).toHaveValue("charging");
+    await link.click();
+    await expect(rent).toHaveText("1");
+    await expect(returned).toHaveText("1");
+    await expect(page).not.toHaveURL(/preview/);
+    await expect(admin.getByLabel("槽位 1", { exact: true })).toHaveValue("available");
+    await expect(admin.getByLabel("槽位 2", { exact: true })).toHaveValue("charging");
+    await expect(admin.getByLabel("槽位 3", { exact: true })).toHaveValue("empty");
+  }
+});
+
+for (const [width, height] of [
+  [1440, 960],
+  [390, 844],
+  [1024, 720],
+]) {
+  test(`stable upper-edge animation ${width}x${height}: no repeated toggling at rest and both directions reveal`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: width !== 1440,
+      isMobile: width !== 1440,
+    });
+    const page = await context.newPage();
+    await page.goto(baseURL!);
+    await expect(page.locator(".fc-landing")).toHaveClass(/fc-motion-ready/);
+    await expect(page.locator(".fc-scroll-progress")).toHaveCSS("height", "5px");
+    for (const selector of [".fc-story", ".fc-journey-step", ".fc-discovery-card"]) {
+      const element = page.locator(selector).first();
+      await element.scrollIntoViewIfNeeded();
+      await expect(element).toHaveClass(/is-revealed/);
+      const stable = await element.evaluate(async (element) => {
+        let top = 0;
+        for (
+          let current: HTMLElement | null = element as HTMLElement;
+          current;
+          current = current.offsetParent as HTMLElement | null
+        )
+          top += current.offsetTop;
+        const bottom = top + (element as HTMLElement).offsetHeight;
+        scrollTo(0, bottom + 8);
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+        );
+        let changes = 0;
+        const observer = new MutationObserver(() => changes++);
+        observer.observe(element, { attributes: true, attributeFilter: ["class"] });
+        await new Promise<void>((resolve) => {
+          let frames = 0;
+          const sample = () => {
+            if (++frames === 75) resolve();
+            else requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(sample);
+        });
+        observer.disconnect();
+        return { changes, top, bottom };
+      });
+      expect(stable.changes).toBe(0);
+      await expect(element).not.toHaveClass(/is-revealed/);
+      await expect(element).toHaveClass(/is-above/);
+      await page.evaluate((bottom) => scrollTo(0, bottom - 40), stable.bottom);
+      await expect(element).toHaveClass(/is-revealed/);
+      await page.evaluate(() => scrollTo(0, 0));
+      await expect(element).not.toHaveClass(/is-revealed/);
+    }
+    await context.close();
+  });
+}
 
 test("a rejected native permission request leaves retry available", async ({
   browser,

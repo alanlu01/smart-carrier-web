@@ -219,7 +219,7 @@ export function LandingPage() {
             <button type="button" onClick={() => scrollTo("experience")} className="fc-nav-link">
               {t("服務介紹", "Services")}
             </button>
-            <Link to="/preview" search={{}} className="fc-nav-link">
+            <Link to="/preview" search={{}} preload={false} className="fc-nav-link">
               {t("操作體驗", "Interactive experience")}
             </Link>
             <Link to="/admin" search={{ demo: false }} className="fc-nav-link">
@@ -707,7 +707,7 @@ export function LandingPage() {
             {t("前往體驗服務", "Go to the service")}
             <ArrowRight size={18} />
           </Link>
-          <Link to="/preview" search={{}} className="fc-button fc-button-outline">
+          <Link to="/preview" search={{}} preload={false} className="fc-button fc-button-outline">
             {t("操作體驗", "Interactive experience")}
           </Link>
         </div>

@@ -490,7 +490,7 @@
 .fc-scroll-progress {
   position: fixed;
   inset: 0 0 auto;
-  height: 3px;
+  height: 5px;
   z-index: 30;
   background: linear-gradient(90deg, #74e9ff, #8575f9);
   transform: scaleX(var(--fc-scroll-progress, 0));
@@ -615,6 +615,9 @@
   transition:
     opacity 800ms ease,
     transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.fc-motion-ready [data-reveal].is-above {
+  transform: translateY(-32px) scale(0.985);
 }
 .fc-motion-ready [data-reveal].is-revealed,
 .fc-motion-ready [data-reveal]:focus-within {

@@ -29,32 +29,65 @@ export function useLandingMotion() {
     let neutral: { beta: number; gamma: number; angle: number } | null = null;
     let touch: { id: number; x: number; y: number; dragging: boolean } | null = null;
     const copy = root.querySelector<HTMLElement>(".fc-hero-copy");
-    const exitProgress = (element: HTMLElement, scroll: number) => {
+    const reveals = Array.from(root.querySelectorAll<HTMLElement>("[data-reveal]"));
+    // Use untransformed layout bounds so animation cannot change its own visibility.
+    const layoutBounds = (element: HTMLElement) => {
       let top = 0;
       let current: HTMLElement | null = element;
       while (current) {
         top += current.offsetTop;
         current = current.offsetParent as HTMLElement | null;
       }
-      return Math.max(0, Math.min(1, (scroll + 80 - top) / (element.offsetHeight * 0.85)));
+      return { top, height: element.offsetHeight };
     };
+    let layoutDirty = true;
+    let pageHeight = 0;
+    let copyBounds = copy ? layoutBounds(copy) : null;
+    let visualBounds = layoutBounds(visual);
+    let revealBounds = reveals.map(layoutBounds);
+    const exitProgress = (bounds: { top: number; height: number }, scroll: number) =>
+      Math.max(0, Math.min(1, (scroll + 80 - bounds.top) / Math.max(1, bounds.height * 0.85)));
     const render = () => {
       frame = 0;
+      if (layoutDirty) {
+        // Read together before writing classes; content and viewport changes invalidate this cache.
+        pageHeight = root.offsetHeight;
+        copyBounds = copy ? layoutBounds(copy) : null;
+        visualBounds = layoutBounds(visual);
+        revealBounds = reveals.map(layoutBounds);
+        layoutDirty = false;
+      }
       const scroll = Math.max(0, window.scrollY);
       root.style.setProperty(
         "--fc-scroll-progress",
-        String(Math.min(1, scroll / Math.max(1, root.scrollHeight - window.innerHeight))),
+        String(Math.min(1, scroll / Math.max(1, pageHeight - window.innerHeight))),
       );
       root.style.setProperty("--fc-hero-scroll", `${Math.min(scroll * 0.04, 12)}px`);
-      if (copy) root.style.setProperty("--fc-hero-exit", String(exitProgress(copy, scroll)));
-      visual.style.setProperty("--fc-hero-exit", String(exitProgress(visual, scroll)));
+      if (copyBounds)
+        root.style.setProperty("--fc-hero-exit", String(exitProgress(copyBounds, scroll)));
+      visual.style.setProperty("--fc-hero-exit", String(exitProgress(visualBounds, scroll)));
+      reveals.forEach((element, index) => {
+        const bounds = revealBounds[index];
+        const bottom = bounds.top + bounds.height;
+        const wasVisible = element.classList.contains("is-revealed");
+        const visible = wasVisible
+          ? bottom > scroll && bounds.top < scroll + window.innerHeight
+          : bottom > scroll + 8 && bounds.top < scroll + window.innerHeight - 24;
+        element.classList.toggle("is-revealed", visible);
+        element.classList.toggle("is-above", !visible && bottom <= scroll + 8);
+      });
       visual.style.setProperty("--fc-pointer-x", `${x * 18}px`);
       visual.style.setProperty("--fc-pointer-y", `${y * 14}px`);
       visual.style.setProperty("--fc-rotate-x", `${-y * 5}deg`);
       visual.style.setProperty("--fc-rotate-y", `${x * 7}deg`);
     };
     const schedule = () => {
-      if (!reduced.matches && !frame) frame = requestAnimationFrame(render);
+      if (!disposed && !reduced.matches && !frame) frame = requestAnimationFrame(render);
+    };
+    const invalidateLayout = () => {
+      if (disposed) return;
+      layoutDirty = true;
+      schedule();
     };
     const stopTilt = (state: TiltState = "off") => {
       requestVersion++;
@@ -183,6 +216,7 @@ export function useLandingMotion() {
       schedule();
     };
     const preferenceChanged = () => {
+      layoutDirty = true;
       root.classList.toggle("fc-motion-ready", !reduced.matches);
       if (reduced.matches) stopTilt();
       resetPointer();
@@ -190,17 +224,15 @@ export function useLandingMotion() {
     const visibilityChanged = () => {
       if (document.hidden) stopTilt();
     };
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries)
-          entry.target.classList.toggle("is-revealed", entry.isIntersecting);
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
-    );
-    root.querySelectorAll("[data-reveal]").forEach((element) => observer.observe(element));
+    const observer = new ResizeObserver(invalidateLayout);
+    [root, copy, visual, visual.parentElement, ...reveals].forEach((element) => {
+      if (element) observer.observe(element);
+    });
     preferenceChanged();
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
+    window.addEventListener("resize", invalidateLayout, { passive: true });
+    root.addEventListener("load", invalidateLayout, true);
+    root.addEventListener("toggle", invalidateLayout, true);
     visual.addEventListener("pointerdown", pointerDown, { passive: true });
     visual.addEventListener("pointermove", pointerMove, { passive: true });
     visual.addEventListener("pointerup", resetPointer);
@@ -215,7 +247,9 @@ export function useLandingMotion() {
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", invalidateLayout);
+      root.removeEventListener("load", invalidateLayout, true);
+      root.removeEventListener("toggle", invalidateLayout, true);
       visual.removeEventListener("pointerdown", pointerDown);
       visual.removeEventListener("pointermove", pointerMove);
       visual.removeEventListener("pointerup", resetPointer);

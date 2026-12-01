@@ -93,7 +93,7 @@ function initialState(): DemoState {
     locations: DEMO_LOCATIONS.map((location) => ({ ...location })),
     slots: [
       { id: "PB-01", battery: 96, status: "available", label: "可租借" },
-      { id: "PB-02", battery: 78, status: "available", label: "可租借" },
+      { id: "PB-02", battery: 45, status: "charging", label: "充電中" },
       { id: "SLOT-03", battery: 0, status: "empty", label: "空槽" },
     ],
     robot: {
