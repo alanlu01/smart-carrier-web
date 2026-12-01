@@ -24,6 +24,7 @@ import {
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
 import { useLandingMotion } from "@/lib/use-landing-motion";
 import { activeVenue } from "@/data/venue";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 
@@ -36,6 +37,8 @@ export function LandingPage() {
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
     });
   const [videoOpen, setVideoOpen] = useState(false);
+  const [tiltHelpOpen, setTiltHelpOpen] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
   const [filmVisible, setFilmVisible] = useState(false);
   const filmRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -280,43 +283,45 @@ export function LandingPage() {
               <ArrowDown size={16} />
             </button>
           </div>
-          <div ref={visualRef} className="fc-hero-visual" data-hero-reveal>
-            <div className="fc-orbit fc-orbit-one" />
-            <div className="fc-orbit fc-orbit-two" />
-            <div className="fc-hero-glow" />
-            <span className="fc-visual-coordinate">FLOWCHARGE / 01</span>
-            <div className="fc-robot-stage">
-              <div className="fc-robot-float">
-                <img
-                  className="fc-robot-image"
-                  src={asset("flowcharge-real.webp")}
-                  alt={t(
-                    "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
-                    "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
-                  )}
-                  width="1122"
-                  height="1402"
-                  fetchPriority="high"
-                />
+          <div className="fc-hero-product">
+            <div ref={visualRef} className="fc-hero-visual" data-hero-reveal>
+              <div className="fc-orbit fc-orbit-one" />
+              <div className="fc-orbit fc-orbit-two" />
+              <div className="fc-hero-glow" />
+              <span className="fc-visual-coordinate">FLOWCHARGE / 01</span>
+              <div className="fc-robot-stage">
+                <div className="fc-robot-float">
+                  <img
+                    className="fc-robot-image"
+                    src={asset("flowcharge-real.webp")}
+                    alt={t(
+                      "FlowCharge 實體服務機器人，搭載三個行動電源槽、雷達與相機",
+                      "The physical FlowCharge robot with three power bank slots, LiDAR and a camera",
+                    )}
+                    width="1122"
+                    height="1402"
+                    fetchPriority="high"
+                  />
+                </div>
               </div>
+              <div className="fc-floor-shadow" />
+              {features.map((f, i) => (
+                <button
+                  key={f.en}
+                  type="button"
+                  className={`fc-hotspot ${f.position} ${feature === i ? "is-active" : ""}`}
+                  onClick={() => setFeature(i)}
+                  onPointerEnter={(event) => {
+                    if (event.pointerType !== "touch") setFeature(i);
+                  }}
+                  onFocus={() => setFeature(i)}
+                  aria-pressed={feature === i}
+                >
+                  <f.icon size={17} />
+                  <span>{t(f.zh, f.en)}</span>
+                </button>
+              ))}
             </div>
-            <div className="fc-floor-shadow" />
-            {features.map((f, i) => (
-              <button
-                key={f.en}
-                type="button"
-                className={`fc-hotspot ${f.position} ${feature === i ? "is-active" : ""}`}
-                onClick={() => setFeature(i)}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== "touch") setFeature(i);
-                }}
-                onFocus={() => setFeature(i)}
-                aria-pressed={feature === i}
-              >
-                <f.icon size={17} />
-                <span>{t(f.zh, f.en)}</span>
-              </button>
-            ))}
             <div className="fc-motion-controls">
               <button
                 type="button"
@@ -329,7 +334,9 @@ export function LandingPage() {
                   ? t("關閉手機傾斜", "Turn off tilt")
                   : tiltState === "requesting"
                     ? t("等待授權", "Requesting permission")
-                    : t("啟用手機傾斜", "Enable phone tilt")}
+                    : tiltState === "denied"
+                      ? t("重新申請傾斜", "Retry tilt permission")
+                      : t("啟用手機傾斜", "Enable phone tilt")}
               </button>
               <span className="fc-touch-hint" role="status">
                 {tiltState === "on"
@@ -337,11 +344,26 @@ export function LandingPage() {
                   : tiltState === "waiting"
                     ? t("請輕輕傾斜手機", "Gently tilt your phone")
                     : tiltState === "denied"
-                      ? t("未授權，可左右拖曳", "Permission declined. Drag sideways instead.")
+                      ? t(
+                          "未授權，可重試或左右拖曳",
+                          "Permission declined. Retry or drag sideways.",
+                        )
                       : tiltState === "unavailable" || tiltState === "unsupported"
                         ? t("未收到感應，可左右拖曳", "No sensor data. Drag sideways instead.")
                         : t("也可左右拖曳車體", "You can also drag the robot sideways")}
               </span>
+              {["denied", "unsupported", "unavailable"].includes(tiltState) && (
+                <button
+                  type="button"
+                  className="fc-tilt-help"
+                  onClick={() => {
+                    setLinkCopied(false);
+                    setTiltHelpOpen(true);
+                  }}
+                >
+                  {t("傾斜開啟說明", "Help with tilt")}
+                </button>
+              )}
             </div>
             <div className="fc-feature-caption" aria-live="polite" aria-atomic="true">
               <div className="fc-caption-content" key={`${feature}-${language}`}>
@@ -361,6 +383,54 @@ export function LandingPage() {
           </span>
         </div>
       </div>
+      <Dialog open={tiltHelpOpen} onOpenChange={setTiltHelpOpen}>
+        <DialogContent className="fc-tilt-dialog">
+          <DialogTitle>{t("開啟手機與平板傾斜", "Enable phone and tablet tilt")}</DialogTitle>
+          <DialogDescription>
+            {t(
+              "感應授權由瀏覽器管理；拒絕後，重新整理不一定會再次詢問。",
+              "Your browser manages sensor permission. Reloading may not show a new prompt after a denial.",
+            )}
+          </DialogDescription>
+          <ol>
+            <li>
+              {t(
+                "從 LINE 等 App 開啟時，請在 App 選單選擇以 Safari 開啟，或複製下方網址到 Safari。",
+                "If you opened this page in LINE or another app, use the app menu to open it in Safari, or copy the address below into Safari.",
+              )}
+            </li>
+            <li>
+              {t(
+                "若 Safari 仍直接拒絕，可先完全關閉 Safari，再重新開啟此頁，按啟用手機傾斜並選擇允許。",
+                "If Safari still denies access immediately, try fully closing Safari and reopening this page, then enable tilt and choose Allow.",
+              )}
+            </li>
+            <li>
+              {t("您也可以隨時左右拖曳車體。", "You can also drag the robot sideways at any time.")}
+            </li>
+          </ol>
+          <label>
+            {t("網站網址", "Website address")}
+            <input
+              readOnly
+              value={typeof window === "undefined" ? "" : window.location.href}
+              onFocus={(event) => event.target.select()}
+            />
+          </label>
+          <button
+            type="button"
+            className="fc-button fc-button-primary"
+            onClick={() => {
+              void navigator.clipboard
+                ?.writeText(window.location.href)
+                .then(() => setLinkCopied(true))
+                .catch(() => setLinkCopied(false));
+            }}
+          >
+            {linkCopied ? t("已複製連結", "Link copied") : t("複製網站連結", "Copy website link")}
+          </button>
+        </DialogContent>
+      </Dialog>
       <section id="experience" className="fc-section fc-experience">
         <div className="fc-section-title" data-reveal>
           <div>

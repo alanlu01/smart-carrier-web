@@ -23,6 +23,7 @@ export function useLandingMotion() {
     let y = 0;
     let disposed = false;
     let sensorEnabled = false;
+    let requestPending = false;
     let requestVersion = 0;
     let sensorTimer: ReturnType<typeof setTimeout> | undefined;
     let neutral: { beta: number; gamma: number; angle: number } | null = null;
@@ -103,12 +104,13 @@ export function useLandingMotion() {
       schedule();
     };
     const enableTilt = async () => {
-      if (reduced.matches) return;
+      if (reduced.matches || requestPending) return;
       if (!window.isSecureContext || typeof DeviceOrientationEvent === "undefined") {
         stopTilt("unsupported");
         return;
       }
       const version = ++requestVersion;
+      requestPending = true;
       setTiltState("requesting");
       try {
         const api = DeviceOrientationEvent as OrientationAPI;
@@ -124,8 +126,16 @@ export function useLandingMotion() {
         setTiltState("waiting");
         window.addEventListener("deviceorientation", orientationChanged, { passive: true });
         sensorTimer = setTimeout(() => stopTilt("unavailable"), 5000);
-      } catch {
-        if (!disposed && version === requestVersion) stopTilt("denied");
+      } catch (error) {
+        if (!disposed && version === requestVersion)
+          stopTilt(
+            error instanceof DOMException &&
+              ["NotAllowedError", "SecurityError"].includes(error.name)
+              ? "denied"
+              : "unavailable",
+          );
+      } finally {
+        requestPending = false;
       }
     };
     tiltControl.current = {

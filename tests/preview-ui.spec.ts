@@ -936,3 +936,118 @@ test("all six service icons have colored bases while the rental keeps its glass 
       .evaluate((element) => getComputedStyle(element).backgroundImage),
   ).toContain("linear-gradient");
 });
+
+for (const [width, height] of [
+  [1024, 720],
+  [1180, 760],
+  [1366, 900],
+  [768, 1024],
+]) {
+  test(`touch tablet ${width}x${height}: controls and complete caption stay separate`, async ({
+    browser,
+    baseURL,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const page = await context.newPage();
+    await page.goto(baseURL!);
+    for (const language of ["zh", "en"]) {
+      if (language === "en") await page.getByRole("button", { name: "Switch to English" }).click();
+      await expect(
+        page.getByRole("button", {
+          name: language === "zh" ? "啟用手機傾斜" : "Enable phone tilt",
+          exact: true,
+        }),
+      ).toBeVisible();
+      const controls = (await page.locator(".fc-motion-controls").boundingBox())!;
+      const caption = (await page.locator(".fc-feature-caption").boundingBox())!;
+      const ribbon = (await page.locator(".fc-hero-ribbon").boundingBox())!;
+      expect(controls.y + controls.height).toBeLessThanOrEqual(caption.y);
+      expect(caption.y + caption.height).toBeLessThanOrEqual(ribbon.y);
+      if (width > height) expect(ribbon.y + ribbon.height).toBeLessThanOrEqual(height);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+      for (const feature of await page.locator(".fc-hotspot").all()) {
+        await feature.click();
+        const fits = await page
+          .locator(".fc-feature-caption")
+          .evaluate((element) => element.scrollHeight <= element.clientHeight);
+        expect(fits).toBe(true);
+      }
+    }
+    await page.screenshot({
+      path: `test-results/tablet-${width}-${height}.png`,
+      fullPage: false,
+      animations: "disabled",
+    });
+    await context.close();
+  });
+}
+
+test("denied tilt can retry after reload and recover when the browser grants permission", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 1024, height: 720 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(
+    `window.__tiltRequests = 0; DeviceOrientationEvent.requestPermission = async () => { window.__tiltRequests++; return sessionStorage.getItem('qa-tilt-allowed') === 'true' ? 'granted' : 'denied'; };`,
+  );
+  await page.goto(baseURL!);
+  await page.getByRole("button", { name: "啟用手機傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "denied");
+  await page.getByRole("button", { name: "傾斜開啟說明", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Safari");
+  await expect(dialog.getByLabel("網站網址", { exact: true })).toHaveValue(page.url());
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "重新申請傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "denied");
+  expect(
+    await page.evaluate(() => (window as unknown as { __tiltRequests: number }).__tiltRequests),
+  ).toBe(2);
+  await page.reload();
+  await expect(page.getByRole("button", { name: "啟用手機傾斜", exact: true })).toBeVisible();
+  expect(
+    await page.evaluate(() => (window as unknown as { __tiltRequests: number }).__tiltRequests),
+  ).toBe(0);
+  await page.getByRole("button", { name: "啟用手機傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "denied");
+  await page.evaluate(() => sessionStorage.setItem("qa-tilt-allowed", "true"));
+  await page.getByRole("button", { name: "重新申請傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "waiting");
+  await page.evaluate(() =>
+    window.dispatchEvent(new DeviceOrientationEvent("deviceorientation", { beta: 30, gamma: 0 })),
+  );
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "on");
+  await context.close();
+});
+
+test("a rejected native permission request leaves retry available", async ({
+  browser,
+  baseURL,
+}) => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  const page = await context.newPage();
+  await page.addInitScript(
+    `let attempts=0; DeviceOrientationEvent.requestPermission = async () => { if (++attempts === 1) throw new DOMException('Permission denied', 'NotAllowedError'); return 'granted'; };`,
+  );
+  await page.goto(baseURL!);
+  await page.getByRole("button", { name: "啟用手機傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "denied");
+  await page.getByRole("button", { name: "重新申請傾斜", exact: true }).click();
+  await expect(page.locator(".fc-hero-visual")).toHaveAttribute("data-tilt", "waiting");
+  await context.close();
+});

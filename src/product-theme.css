@@ -16,7 +16,8 @@
 }
 .fc-hero-ribbon {
   color: #205c82;
-  border-top-color: #ffffff66;
+  border-top-color: #478ab7a6;
+  box-shadow: 0 -1px 0 #ffffff9c;
 }
 .fc-hero-ribbon > span:first-child {
   color: #164d77;
@@ -1181,13 +1182,13 @@
     transform: rotate(360deg);
   }
 }
-@media (hover: none) and (pointer: coarse) {
+@media (any-pointer: coarse) {
   .fc-motion-controls {
     display: flex;
     align-items: center;
     gap: 10px;
-    position: absolute;
-    inset: auto 0 0;
+    position: relative;
+    flex-wrap: wrap;
     min-height: 48px;
     z-index: 4;
     color: #164d77;
@@ -1670,5 +1671,157 @@
   .fc-journey-step::before,
   .fc-faq-item summary svg {
     transition: none;
+  }
+}
+
+/* Keep touch controls and changing descriptions in document flow on every screen. */
+.fc-hero-product {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fc-hero-product .fc-hero-visual {
+  height: 470px;
+}
+.fc-hero-product .fc-robot-image {
+  height: 420px;
+  bottom: 38px;
+}
+.fc-hero-product .fc-floor-shadow {
+  bottom: 30px;
+}
+.fc-hero-product .fc-feature-caption {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 96px;
+  flex-shrink: 0;
+}
+.fc-caption-content > span {
+  flex-shrink: 0;
+}
+.fc-caption-content > p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fc-motion-controls .fc-touch-hint {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.fc-motion-controls > .fc-tilt-help {
+  min-height: 36px;
+  background: #ffffff60;
+  font-size: 12px;
+}
+.fc-tilt-dialog {
+  width: calc(100vw - 32px);
+  max-height: 85dvh;
+  overflow-y: auto;
+  border-radius: 20px;
+}
+.fc-tilt-dialog ol {
+  list-style: decimal;
+  padding-left: 22px;
+  color: #48617d;
+  font-size: 14px;
+  line-height: 1.85;
+}
+.fc-tilt-dialog li + li {
+  margin-top: 12px;
+}
+.fc-tilt-dialog label {
+  font-size: 13px;
+  color: #48617d;
+}
+.fc-tilt-dialog input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #c9d8e8;
+  border-radius: 10px;
+  font-size: 16px;
+}
+@media (max-width: 800px) {
+  .fc-hero-product .fc-hero-visual {
+    height: 380px;
+  }
+  .fc-hero-product .fc-robot-image {
+    height: 330px;
+    bottom: 30px;
+  }
+  .fc-hero-product .fc-hotspot-bottom {
+    bottom: 50px;
+  }
+  .fc-hero-product .fc-feature-caption {
+    min-height: 96px;
+  }
+}
+@media (max-width: 374px) {
+  .fc-hero-product .fc-hero-visual {
+    height: 330px;
+  }
+  .fc-hero-product .fc-robot-image {
+    height: 280px;
+    bottom: 25px;
+  }
+}
+@media (any-pointer: coarse) and (min-width: 801px) and (orientation: landscape) {
+  .fc-site-nav {
+    padding-block: 16px;
+  }
+  .fc-hero {
+    min-height: 0;
+    padding-top: 12px;
+    padding-bottom: 18px;
+  }
+  .fc-hero-copy {
+    padding: 20px;
+  }
+  .fc-hero h1 {
+    margin: 20px 0 16px;
+    font-size: clamp(36px, 3.6vw, 48px);
+    line-height: 1.3;
+  }
+  .fc-hero-copy > p {
+    line-height: 1.75;
+  }
+  .fc-hero-buttons {
+    margin: 20px 0 16px;
+  }
+  .fc-explore-link {
+    margin-top: 18px;
+  }
+  .fc-hero-product .fc-hero-visual {
+    height: clamp(300px, calc(100svh - 330px), 450px);
+  }
+  .fc-hero-product .fc-robot-image {
+    height: calc(100% - 55px);
+    bottom: 30px;
+  }
+  .fc-hero-product .fc-orbit {
+    width: min(100%, 390px);
+    height: auto;
+    aspect-ratio: 1;
+    top: 8px;
+  }
+  .fc-hero-product .fc-orbit-two {
+    width: min(108%, 450px);
+    top: -14px;
+  }
+  .fc-hero-product .fc-hotspot-top {
+    top: 65px;
+  }
+  .fc-hero-product .fc-hotspot-middle {
+    top: 55%;
+  }
+  .fc-hero-product .fc-hotspot-bottom {
+    bottom: 35px;
+  }
+  .fc-hero-ribbon {
+    padding-block: 12px;
+    width: calc(100% - 64px);
+    margin-inline: auto;
   }
 }
