@@ -120,4 +120,4 @@ The robot-only reconciliation endpoint is not called by the web client.
 
 ## 第二正式網站
 
-第二正式站保留 https://kj040921.github.io/smart-carrier-web-preview/ ，一般客戶端網址預設使用正式資料，操作體驗使用 `demo=true`。部署隔離、Demo 與感應互動驗證請見 [docs/ui-preview.md](docs/ui-preview.md)。隊友的原正式 main 不由此分支替換。
+第二正式站使用 https://kj040921.github.io/flowcharge/ ，舊 `/smart-carrier-web-preview/` 入口保留參數轉址。一般客戶端網址預設使用正式資料，操作體驗使用 `demo=true`；本站正式／Demo 後台均需登入。部署隔離、QR Code 與驗證請見 [docs/ui-preview.md](docs/ui-preview.md)。隊友的原正式 main 不由此分支替換。

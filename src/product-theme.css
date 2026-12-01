@@ -1204,3 +1204,91 @@
     display: none;
   }
 }
+
+/* Color stays within the landing page; customer layouts keep their existing rhythm. */
+.fc-landing {
+  background: linear-gradient(180deg, #f9fbfe 35%, #f0f7ff 100%);
+}
+.fc-landing .fc-story-indigo {
+  background: linear-gradient(145deg, #f2f4ff, #e8edff);
+  border-color: #cdd7f5;
+}
+.fc-landing .fc-story-teal {
+  background: linear-gradient(145deg, #effcf7, #dff7ee);
+  border-color: #bfe5d8;
+}
+.fc-landing .fc-story-amber {
+  background: linear-gradient(145deg, #fff8ed, #ffeed8);
+  border-color: #efd9bb;
+}
+.fc-landing .fc-story > div > svg {
+  width: 49px;
+  height: 49px;
+  padding: 11px;
+  border-radius: 15px;
+  background: #ffffffaa;
+  box-shadow: 0 5px 16px #4763980d;
+}
+.fc-landing .fc-story > div > span {
+  color: #7a8ca8;
+}
+.fc-landing .fc-film-section {
+  background: linear-gradient(115deg, #e4f5ff, #e9eeff);
+  border-block: 1px solid #d6e8fa;
+}
+.fc-landing .fc-video-frame {
+  border: 2px solid #ffffffbd;
+  box-shadow: 0 18px 42px #346b9a1a;
+}
+.fc-landing .fc-confidence {
+  border-radius: 24px;
+  background: linear-gradient(125deg, #f1edff, #eaf7ff);
+  margin-block: 38px;
+  padding-top: 48px;
+  padding-bottom: 48px;
+}
+.fc-landing .fc-confidence-grid {
+  gap: 20px;
+}
+.fc-landing .fc-confidence-grid > article {
+  border: 1px solid #ffffffd9;
+  background: #ffffffa6;
+  padding: 24px;
+  border-radius: 18px;
+  box-shadow: 0 8px 22px #426c9c0a;
+}
+.fc-landing .fc-confidence-grid > article:nth-child(2) > svg {
+  color: #178b83;
+}
+.fc-landing .fc-confidence-grid > article:nth-child(3) > svg {
+  color: #805cc4;
+}
+.fc-landing .fc-final-cta {
+  color: white;
+  background: linear-gradient(115deg, #2584db, #5966d6 70%, #8064dc);
+  box-shadow: 0 14px 32px #4b69c427;
+}
+.fc-landing .fc-final-cta .fc-eyebrow {
+  color: #e3f3ff;
+}
+.fc-landing .fc-final-cta p:not(.fc-eyebrow) {
+  color: #f0f5ff;
+}
+.fc-landing .fc-final-cta .fc-button-primary {
+  background: white;
+  color: #3756a5;
+}
+.fc-landing .fc-final-cta .fc-button-outline {
+  background: #ffffff19;
+  border-color: #ffffff8c;
+  color: white;
+}
+@media (max-width: 800px) {
+  .fc-landing .fc-confidence {
+    margin: 24px 20px 32px;
+    padding: 28px 20px;
+  }
+  .fc-landing .fc-confidence-grid > article {
+    padding: 20px;
+  }
+}

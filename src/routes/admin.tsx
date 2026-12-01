@@ -1,5 +1,4 @@
 import { LocationsPanel } from "@/components/admin-locations";
-import { PREVIEW_ONLY } from "@/lib/preview";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
@@ -158,11 +157,6 @@ function TaskProgressSummary({ task }: { task: Task }) {
 
 function AdminEntry() {
   const { demo } = Route.useSearch();
-  useEffect(() => {
-    if (PREVIEW_ONLY && demo !== true)
-      window.location.replace("https://alanlu01.github.io/smart-carrier-web/#/admin");
-  }, [demo]);
-  if (PREVIEW_ONLY && demo !== true) return <div className="p-6">{tr("開啟管理後台")}</div>;
   return <AdminPage key={String(demo)} />;
 }
 
@@ -171,8 +165,23 @@ function AdminPage() {
   const { demo: demoSearch } = Route.useSearch();
   const demoMode = demoSearch === true;
   const [tab, setTab] = useState<"tasks" | "locations" | "qr">("tasks");
-  const [adminToken, setAdminToken] = useState<string | null>(demoMode ? "local-demo" : null);
-  const expireSession = useCallback(() => setAdminToken(null), []);
+  const [session, setSession] = useState<{ token: string; expiresAt: number } | null>(null);
+  const adminToken = session?.token ?? null;
+  const expireSession = useCallback(() => setSession(null), []);
+  useEffect(() => {
+    if (!session) return;
+    const checkExpiry = () => {
+      if (Date.now() >= session.expiresAt) expireSession();
+    };
+    const timer = window.setTimeout(expireSession, Math.max(0, session.expiresAt - Date.now()));
+    window.addEventListener("focus", checkExpiry);
+    document.addEventListener("visibilitychange", checkExpiry);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("focus", checkExpiry);
+      document.removeEventListener("visibilitychange", checkExpiry);
+    };
+  }, [session, expireSession]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -194,6 +203,16 @@ function AdminPage() {
               </span>
             )}
             <LanguageToggle />
+            {adminToken && (
+              <button
+                type="button"
+                onClick={expireSession}
+                className="inline-flex items-center gap-1 text-sm text-muted-foreground"
+              >
+                <LockKeyhole size={16} />
+                {tr("鎖定後台")}
+              </button>
+            )}
             <Link
               to="/"
               className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
@@ -228,7 +247,12 @@ function AdminPage() {
 
       <main className="mx-auto max-w-6xl px-6 py-8">
         {!adminToken ? (
-          <AdminLogin onLoggedIn={setAdminToken} />
+          <AdminLogin
+            demoMode={demoMode}
+            onLoggedIn={(token, expiresIn) =>
+              setSession({ token, expiresAt: Date.now() + expiresIn * 1000 })
+            }
+          />
         ) : (
           <>
             {demoMode && <DemoBanner />}
@@ -254,7 +278,13 @@ function AdminPage() {
   );
 }
 
-function AdminLogin({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
+function AdminLogin({
+  demoMode,
+  onLoggedIn,
+}: {
+  demoMode: boolean;
+  onLoggedIn: (token: string, expiresIn: number) => void;
+}) {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -275,8 +305,10 @@ function AdminLogin({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
     setError(null);
     try {
       const session = await loginAdmin(password);
+      if (!session.access_token || !Number.isFinite(session.expires_in) || session.expires_in <= 0)
+        throw new ApiError("Invalid admin session", 0);
       setPassword("");
-      onLoggedIn(session.access_token);
+      onLoggedIn(session.access_token, session.expires_in);
     } catch (loginError) {
       if (loginError instanceof ApiError && loginError.status === 429) {
         const seconds = loginError.retryAfter ?? 30;
@@ -300,7 +332,11 @@ function AdminLogin({ onLoggedIn }: { onLoggedIn: (token: string) => void }) {
       <div className="mt-4 text-center">
         <h1 className="text-lg font-bold">{tr("管理員登入")}</h1>
         <p className="mt-1 text-xs text-muted-foreground">
-          {tr("請先通過後端驗證，才能讀取與操作正式任務。")}
+          {tr(
+            demoMode
+              ? "請先登入，才能設定與重設 Demo。"
+              : "請先通過後端驗證，才能讀取與操作正式任務。",
+          )}
         </p>
       </div>
       <form onSubmit={submit} className="mt-6 space-y-4">
@@ -1118,6 +1154,7 @@ function StatusBadge({ status, queued }: { status: Task["status"]; queued?: bool
 function QRPanel({ demoMode }: { demoMode: boolean }) {
   const [locs, setLocs] = useState<Location[]>([]);
   const [origin, setOrigin] = useState("");
+  const [targetSite, setTargetSite] = useState<"current" | "first">("current");
   useEffect(() => {
     if (demoMode) {
       setLocs(getDemoState().locations as Location[]);
@@ -1138,13 +1175,35 @@ function QRPanel({ demoMode }: { demoMode: boolean }) {
       >
         <h2 className="font-semibold">{tr("列印用 QR Code")}</h2>
         <p className="mt-1 text-xs text-muted-foreground">
-          {tr("每個地點對應一組固定 QR Code。掃描後會開啟顧客呼叫頁。")}
+          {tr(
+            demoMode
+              ? "此處 QR Code 連至本站操作體驗。"
+              : "選擇 QR Code 開啟的正式網站；地點與正式任務資料共用。",
+          )}
         </p>
+        {!demoMode && (
+          <label className="mt-4 block text-sm">
+            {tr("QR Code 連接網站")}
+            <select
+              aria-label={tr("QR Code 連接網站")}
+              value={targetSite}
+              onChange={(event) => setTargetSite(event.target.value as "current" | "first")}
+              className="mt-2 block rounded-lg border bg-background px-3 py-2"
+            >
+              <option value="current">{tr("第二正式站（本站）")}</option>
+              <option value="first">{tr("第一正式站")}</option>
+            </select>
+          </label>
+        )}
       </div>
 
       <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {locs.map((l) => {
-          const url = `${origin}${import.meta.env.BASE_URL}#/call?location=${encodeURIComponent(l.code)}${demoMode ? "&demo=true" : ""}`;
+          const siteBase =
+            !demoMode && targetSite === "first"
+              ? "https://alanlu01.github.io/smart-carrier-web/"
+              : `${origin}${import.meta.env.BASE_URL}`;
+          const url = `${siteBase}#/call?location=${encodeURIComponent(l.code)}&demo=${demoMode}`;
           return (
             <div
               key={l.code}
@@ -1154,7 +1213,16 @@ function QRPanel({ demoMode }: { demoMode: boolean }) {
               <div className="rounded-xl bg-white p-3">
                 <QRCodeSVG value={url} size={160} level="M" />
               </div>
-              <div className="mt-4 font-mono text-xs text-muted-foreground">{l.code}</div>
+              <div className="mt-3 text-xs font-semibold text-primary">
+                {tr(
+                  demoMode
+                    ? "操作體驗"
+                    : targetSite === "first"
+                      ? "第一正式站"
+                      : "第二正式站（本站）",
+                )}
+              </div>
+              <div className="mt-2 font-mono text-xs text-muted-foreground">{l.code}</div>
               <div className="text-lg font-semibold">{tr(l.name)}</div>
               {l.description && (
                 <div className="text-xs text-muted-foreground">{tr(l.description)}</div>

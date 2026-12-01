@@ -8,7 +8,7 @@ export function slotChargeLabel(slot: ApiRobotSlotStatus): string {
   if (!usableSlot(slot)) return "不可用";
   if (slot.status === "low") return "充電中";
   if (slot.status === "empty") return "空槽";
-  return slot.status === "full" ? "推估已充飽" : "推估可租借";
+  return "可租借";
 }
 
 export function isTerminal(status: string) {

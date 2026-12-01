@@ -117,14 +117,9 @@ export function LandingPage() {
             <Link to="/preview" search={{}} className="fc-nav-link">
               {t("操作體驗", "Interactive experience")}
             </Link>
-            <a
-              className="fc-nav-link"
-              href="https://alanlu01.github.io/smart-carrier-web/#/admin"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <Link to="/admin" search={{ demo: false }} className="fc-nav-link">
               {t("管理後台", "Management console")}
-            </a>
+            </Link>
             <LanguageToggle light />
           </div>
         </nav>
@@ -320,7 +315,7 @@ export function LandingPage() {
               </span>
               <span>
                 <Check size={17} />
-                {t("點擊後播放", "Play when you choose")}
+                {t("服務流程一覽", "Service walkthrough")}
               </span>
             </div>
           </div>
@@ -413,7 +408,7 @@ export function LandingPage() {
             search={{ location: "E1", demo: false }}
             className="fc-button fc-button-primary"
           >
-            {t("開啟服務體驗", "Try the service")}
+            {t("前往體驗服務", "Go to the service")}
             <ArrowRight size={18} />
           </Link>
           <Link to="/preview" search={{}} className="fc-button fc-button-outline">
@@ -427,13 +422,9 @@ export function LandingPage() {
           <Link to="/admin" search={{ demo: true }}>
             {t("體驗後台", "Experience console")}
           </Link>
-          <a
-            href="https://alanlu01.github.io/smart-carrier-web/#/admin"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link to="/admin" search={{ demo: false }}>
             {t("管理後台", "Management console")}
-          </a>
+          </Link>
         </div>
       </footer>
     </main>

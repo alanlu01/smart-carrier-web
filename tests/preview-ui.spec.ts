@@ -1,10 +1,15 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 // All live HTTP traffic in this suite is intercepted; no physical task can be submitted.
 test.beforeEach(async ({ context }) => {
   await context.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
+    if (path === "/api/v1/admin/login" && route.request().method() === "POST")
+      return route.fulfill({
+        json: { access_token: "qa-admin-session", token_type: "bearer", expires_in: 1800 },
+      });
     if (route.request().method() !== "GET") return route.abort();
+    if (path === "/api/v1/admin/orders") return route.fulfill({ json: [] });
     if (path === "/api/v1/locations")
       return route.fulfill({
         json: [
@@ -41,6 +46,13 @@ test.beforeEach(async ({ context }) => {
     return route.abort();
   });
 });
+
+async function unlockAdmin(page: Page) {
+  await expect(page.getByRole("heading", { name: "管理員登入", exact: true })).toBeVisible();
+  await page.getByLabel("管理員密碼", { exact: true }).fill("test-only-password");
+  await page.getByRole("button", { name: "登入管理後台", exact: true }).click();
+  await expect(page.getByRole("button", { name: "鎖定後台", exact: true })).toBeVisible();
+}
 
 test("landing: real image, isolated links, bilingual and click-to-load film", async ({ page }) => {
   const errors: string[] = [];
@@ -292,10 +304,7 @@ test("product copy, exploration guide and existing management destinations", asy
     /#\/admin\?demo=true$/,
   );
   for (const link of await page.getByRole("link", { name: "管理後台", exact: true }).all())
-    await expect(link).toHaveAttribute(
-      "href",
-      "https://alanlu01.github.io/smart-carrier-web/#/admin",
-    );
+    await expect(link).toHaveAttribute("href", /#\/admin\?demo=false$/);
   await page.route("https://alanlu01.github.io/smart-carrier-web/**", (route) =>
     route.fulfill({
       contentType: "text/html",
@@ -304,8 +313,9 @@ test("product copy, exploration guide and existing management destinations", asy
   );
   await page.goto("./#/admin?demo=true");
   await page.reload();
+  await expect(page.getByRole("button", { name: "重設 Demo", exact: true })).toHaveCount(0);
+  await unlockAdmin(page);
   await expect(page.getByRole("button", { name: "重設 Demo", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "管理員登入" })).toHaveCount(0);
 });
 
 test("neutral glass tiles color only counts, including orange zero values", async ({ page }) => {
@@ -514,6 +524,7 @@ test("Demo backend configures slots and resets the customer in another tab witho
   await expect(page.getByTestId("slot-instruction")).toBeVisible();
   const admin = await context.newPage();
   await admin.goto(new URL("#/admin?demo=true", page.url()).href);
+  await unlockAdmin(admin);
   await expect(admin.getByRole("button", { name: "重設 Demo", exact: true })).toBeVisible();
   await expect(admin.getByText(/· 歸還行動電源/)).toBeVisible();
   admin.once("dialog", (d) => d.accept());
@@ -526,7 +537,8 @@ test("Demo backend configures slots and resets the customer in another tab witho
   await admin.getByLabel("槽位 1", { exact: true }).selectOption("empty");
   await expect(page.getByTestId("availability-rent").locator("b")).toHaveText("1");
   await expect(page.getByTestId("availability-return").locator("b")).toHaveText("2");
-  expect(calls).toEqual([]);
+  expect(calls.filter((url) => !url.endsWith("/api/v1/admin/login"))).toEqual([]);
+  expect(calls.filter((url) => url.endsWith("/api/v1/admin/login"))).toHaveLength(1);
 });
 
 test("touch dragging tilts the robot and releases it; hero glass returns after scrolling", async ({
@@ -623,12 +635,14 @@ test("normal rental creates a shared local task and backend completion updates t
   await expect(page.locator(".fc-task")).toBeVisible();
   const admin = await context.newPage();
   await admin.goto(new URL("#/admin?demo=true", page.url()).href);
+  await unlockAdmin(admin);
   await expect(admin.getByRole("button", { name: "手動派發", exact: true })).toBeVisible();
   await admin.getByRole("button", { name: "手動派發", exact: true }).click();
   await expect(admin.getByRole("button", { name: "標記完成", exact: true })).toBeVisible();
   await admin.getByRole("button", { name: "標記完成", exact: true }).click();
   await expect(page.getByRole("heading", { name: "租借完成", exact: true })).toBeVisible();
-  expect(calls).toEqual([]);
+  expect(calls.filter((url) => !url.endsWith("/api/v1/admin/login"))).toEqual([]);
+  expect(calls.filter((url) => url.endsWith("/api/v1/admin/login"))).toHaveLength(1);
 });
 
 test("second production site defaults to live and preserves the isolated local Demo", async ({
@@ -768,4 +782,77 @@ test("permission without sensor data falls back cleanly", async ({ browser, base
   await expect(page.locator(".fc-touch-hint")).toContainText("未收到感應");
   await expect(page.getByRole("button", { name: "啟用手機傾斜", exact: true })).toBeEnabled();
   await context.close();
+});
+
+test("both consoles require backend authentication, lock on reload and expire", async ({
+  page,
+}) => {
+  await page.clock.install();
+  for (const demo of [true, false]) {
+    await page.goto(`./#/admin?demo=${demo}`);
+    await page.reload();
+    await expect(page.getByRole("button", { name: "任務佇列", exact: true })).toHaveCount(0);
+    await unlockAdmin(page);
+    if (demo)
+      await expect(page.getByRole("button", { name: "重設 Demo", exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "管理員登入", exact: true })).toBeVisible();
+    await unlockAdmin(page);
+    await page.clock.fastForward(1_801_000);
+    await expect(page.getByRole("heading", { name: "管理員登入", exact: true })).toBeVisible();
+  }
+});
+
+test("invalid credentials stay locked and cannot reset Demo", async ({ page }) => {
+  await page.route("**/api/v1/admin/login", (route) =>
+    route.fulfill({ status: 401, json: { detail: "Invalid password" } }),
+  );
+  await page.goto("./#/admin?demo=true");
+  await page.getByLabel("管理員密碼", { exact: true }).fill("test-only-invalid");
+  await page.getByRole("button", { name: "登入管理後台", exact: true }).click();
+  await expect(page.getByText("管理員密碼錯誤。", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "重設 Demo", exact: true })).toHaveCount(0);
+});
+
+test("QR destinations distinguish both live sites and keep Demo local", async ({ page }) => {
+  await page.goto("./#/admin?demo=false");
+  await unlockAdmin(page);
+  await page.getByRole("button", { name: "QR Code", exact: true }).click();
+  const links = page.locator('main a[href*="/call?location="]');
+  await expect(links).toHaveCount(1);
+  const current = await links.first().getAttribute("href");
+  expect(current).toContain("demo=false");
+  expect(current).not.toContain("alanlu01.github.io");
+  await page.getByLabel("QR Code 連接網站", { exact: true }).selectOption("first");
+  await expect(links.first()).toHaveAttribute(
+    "href",
+    "https://alanlu01.github.io/smart-carrier-web/#/call?location=E1&demo=false",
+  );
+  await page.getByLabel("QR Code 連接網站", { exact: true }).selectOption("current");
+  await expect(links.first()).toHaveAttribute("href", current!);
+  await page.goto("./#/admin?demo=true");
+  await unlockAdmin(page);
+  await page.getByRole("button", { name: "QR Code", exact: true }).click();
+  await expect(page.getByLabel("QR Code 連接網站", { exact: true })).toHaveCount(0);
+  await expect(links).toHaveCount(4);
+  for (const link of await links.all()) {
+    expect(await link.getAttribute("href")).toContain("demo=true");
+    expect(await link.getAttribute("href")).not.toContain("alanlu01.github.io");
+  }
+});
+
+test("rentable labels match customer and console without changing slot eligibility", async ({
+  page,
+}) => {
+  await page.goto("./#/call?location=E1&demo=false");
+  await page.locator(".fc-service-tile").first().click();
+  await page.getByRole("button", { name: "選擇租借方案", exact: true }).click();
+  await page.locator(".fc-flow-step").getByRole("button").first().click();
+  await expect(page.getByText("可租借", { exact: true })).toHaveCount(3);
+  expect(await page.locator("body").innerText()).not.toContain("推估已充飽");
+  await page.goto("./#/admin?demo=false");
+  await unlockAdmin(page);
+  await expect(page.getByText("可租借", { exact: true })).toHaveCount(3);
+  await expect(page.getByText("空槽", { exact: true })).toBeVisible();
+  expect(await page.locator("body").innerText()).not.toContain("推估已充飽");
 });

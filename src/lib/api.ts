@@ -96,8 +96,9 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  if (!liveRequestsAllowed()) throw new ApiError("Demo routes use local data only", 0);
   const headers = new Headers(init?.headers);
+  if (!liveRequestsAllowed(path, init?.method ?? "GET", headers.has("Authorization")))
+    throw new ApiError("Demo routes only allow administrator authentication", 0);
   headers.set("Accept", "application/json");
   if (init?.body) headers.set("Content-Type", "application/json");
 

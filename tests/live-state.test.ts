@@ -27,10 +27,10 @@ test("all three slots follow heartbeat availability and unknown charge is never 
   assert.equal(usableSlot(slot({})), true);
   assert.equal(usableSlot(slot({ enabled: false })), false);
   assert.equal(usableSlot(slot({ sensor_ok: false })), false);
-  assert.equal(slotChargeLabel(slot({})), "推估已充飽");
+  assert.equal(slotChargeLabel(slot({})), "可租借");
   assert.equal(slotChargeLabel(slot({ status: "empty" })), "空槽");
   assert.equal(slotChargeLabel(slot({ status: "low", charge: 42 })), "充電中");
-  assert.equal(slotChargeLabel(slot({ status: "ready", charge: 90 })), "推估可租借");
+  assert.equal(slotChargeLabel(slot({ status: "ready", charge: 90 })), "可租借");
   assert.equal(slotChargeLabel(slot({ status: "unknown" })), "不可用");
 });
 

@@ -8,6 +8,17 @@ const STORAGE_KEY = storageKey("smart-carrier-language");
 let activeLanguage: Language = "zh-TW";
 
 const EN = new Map<string, string>([
+  ["鎖定後台", "Lock console"],
+  ["請先登入，才能設定與重設 Demo。", "Sign in to configure and reset the Demo."],
+  ["此處 QR Code 連至本站操作體驗。", "These QR codes open this site's Demo experience."],
+  [
+    "選擇 QR Code 開啟的正式網站；地點與正式任務資料共用。",
+    "Choose the live website for these QR codes. Locations and live orders are shared.",
+  ],
+  ["QR Code 連接網站", "QR code destination"],
+  ["第二正式站（本站）", "Second live site (this site)"],
+  ["第一正式站", "First live site"],
+  ["操作體驗", "Interactive experience"],
   ["開啟正式服務", "Open live service"],
   [
     "抵達後，請依畫面指定槽位放回行動電源。",

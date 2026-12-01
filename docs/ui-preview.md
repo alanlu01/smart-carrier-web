@@ -6,17 +6,18 @@
 
 | 入口 | 網址／行為 |
 | --- | --- |
-| 第二正式站首頁 | https://kj040921.github.io/smart-carrier-web-preview/ |
-| 體驗服務 | https://kj040921.github.io/smart-carrier-web-preview/#/call?location=E1 |
-| 操作體驗 | https://kj040921.github.io/smart-carrier-web-preview/#/call?location=E1&demo=true |
-| 體驗後台 | https://kj040921.github.io/smart-carrier-web-preview/#/admin?demo=true |
-| 正式管理後台 | https://alanlu01.github.io/smart-carrier-web/#/admin |
+| 第二正式站首頁 | https://kj040921.github.io/flowcharge/ |
+| 體驗服務 | https://kj040921.github.io/flowcharge/#/call?location=E1 |
+| 操作體驗 | https://kj040921.github.io/flowcharge/#/call?location=E1&demo=true |
+| 體驗後台 | https://kj040921.github.io/flowcharge/#/admin?demo=true |
+| 本站正式管理後台 | https://kj040921.github.io/flowcharge/#/admin?demo=false |
+| 第一站管理後台（保留） | https://alanlu01.github.io/smart-carrier-web/#/admin |
 
 正式與 Demo 共用 CustomerPage、相同背景、頁首、六項服務、借還流程、TaskPanel 及場域故事。Demo 額外顯示可收合情境控制；舊 `/preview?scenario=...` 連結轉向完整 Demo 客戶端，不再使用獨立展示畫面。首頁「體驗服務」明確帶 `demo=false`，操作體驗使用 `demo=true`。
 
-現有 `smart-carrier-web-preview` 網址與儲存庫名稱保留，作為第二個正式網頁入口，與原站共用正式 API、資料庫與車輛佇列。只更新自有儲存庫，未合併或覆蓋隊友的正式 main。
+第二正式站儲存庫改名為 `KJ040921/flowcharge`，網址為 `/flowcharge/`；舊名稱另設靜態轉址儲存庫，完整保留 query 與 hash（包括地點、Demo 參數）。與第一站共用正式 API、資料庫及車輛佇列，未合併或覆蓋隊友正式 main。更名不改 GitHub Pages 來源網域，因此既有 CORS、瀏覽器本機 Demo 資料與儲存前綴沿用。
 
-部署設定 `VITE_DEFAULT_DEMO=false`，因此 `/call?location=E1` 沒有模式參數時即為正式服務，`demo=false` 仍相容；操作體驗明確使用 `demo=true`。原 `VITE_PREVIEW_ONLY=true` 只保留此站的路徑限制及 `flowcharge-ui-preview:` 儲存前綴，原有 Demo 任務／槽位與正式工單 sessionStorage 均沿用，不因正式化清空。正式 API／訂單 SSE 只允許正式客戶端路徑，Demo 與本機後台使用獨立資料，切換模式會重新掛載客戶端。
+部署設定 `VITE_DEFAULT_DEMO=false`，因此 `/call?location=E1` 沒有模式參數時即為正式服務，`demo=false` 仍相容；操作體驗明確使用 `demo=true`。原 `VITE_PREVIEW_ONLY=true` 只保留此站的路徑限制及 `flowcharge-ui-preview:` 儲存前綴，原有 Demo 任務／槽位與正式工單 sessionStorage 均沿用，不因正式化清空。正式客戶端可使用正式 API／訂單 SSE；本站正式後台可讀取車況與地點，管理請求須附登入權杖。Demo 只允許既有管理員登入 API，任務、槽位及地點操作仍留在本機，切換模式會重新掛載客戶端。
 
 ## 雲端正式資料連線
 
@@ -26,11 +27,13 @@
 
 已驗證 `/ready` HTTP 200、新舊來源 GET `/api/v1/locations` 都回正確 Access-Control-Allow-Origin、預覽來源的 POST `/api/v1/orders` OPTIONS 預檢通過；未允許來源仍不回該標頭。這些檢查沒有提交訂單。更新前車輛為離線待命、沒有目前或已領取任務。
 
-前端使用既有正式 API 與同一工單契約；若讀取失敗，顯示連線狀態及原站正式服務入口，保持正式模式，不以 Demo 車況／槽位補值。正式管理員密碼驗證仍由既有原站負責，本次不提交密碼或真實工單。
+前端使用既有正式 API 與同一工單契約；若讀取失敗，顯示連線狀態及原站正式服務入口，保持正式模式，不以 Demo 車況／槽位補值。本站正式及 Demo 後台均沿用既有 API 的管理員密碼驗證；本次測試使用攔截的登入回應，不提交正式密碼或真實工單。
 
 ## 本機 Demo 與後台
 
-沿用既有 Demo 後台及資料模組，放回預覽站同一來源。Demo 後台直接進入本機控制台，不要求正式管理員密碼，亦不送正式登入請求；正式管理入口仍連回原站並維持原認證。
+正式及 Demo 後台都留在本站，進入時需輸入現有後端管理員密碼。登入權杖只放在元件記憶體，重新載入、重開、切換正式／Demo 或到達 API 回傳的期限會鎖定；也可按「鎖定後台」。Demo 認證後仍只操作本機資料，不取得正式管理資料或送出正式控制請求。
+
+本站正式後台的 QR Code 預設連至第二正式站，提供第一／第二站選單；Demo 後台固定產生本站 `demo=true` 網址。QR 圖與下方可見網址使用相同目的地，均明確攜帶 `demo=true/false`。第一站後台及既有實體 QR 維持原行為；如要切換新站，可由本站正式後台重新列印。
 
 客戶端與 Demo 後台可在同一瀏覽器不同分頁同步。可設定三個槽位狀態、調整機器人模式、派發／完成任務、推進模擬節點與重設任務庫存。沒有跨裝置同步；使用者要求本次先不實作集中管理 Demo。
 
@@ -48,10 +51,13 @@
 
 主視覺使用使用者提供的透明實機無損 WebP，原 PNG 保留；影片點擊才建立 YouTube 播放器。客戶端使用中性玻璃狀態區，數字租借綠、歸還藍、零值橘；租借主卡藍紫漸層。借還卡片採共同最低高度，長警告、展開歷程及放大文字仍可延伸，不裁切操作提示。
 
+首頁下半部以藍紫、薄荷綠及杏色區分三種服務故事，影片區使用淺藍漸層，技術卡使用淡紫玻璃背景，最下方改為藍紫行動區。影片說明改為「服務流程一覽」，底部按鈕改為「前往體驗服務」。客戶端版面與任務判斷維持，僅將 `ready`／`full` 的顯示文字統一為「可租借」，充電中、空槽及不可用仍各自顯示，未改可借判斷。
+
 ## 驗證與執行
 
 - TypeScript、預覽子路徑建置、35 項既有單元測試通過。
-- 35 項本機介面測試通過，含五種手機尺寸、中英文、相同正式／Demo 版面、跨分頁後台重設／槽位設定、完整 Demo 租借、觸控拖曳、玻璃進退場、預設正式模式、Demo 儲存保留、傾斜授權／拒絕／無資料備援與連線失敗保持正式模式。
+- 39 項本機介面測試通過，含五種手機尺寸、中英文、相同正式／Demo 版面、跨分頁後台重設／槽位設定、完整 Demo 租借、觸控拖曳、玻璃進退場、預設正式模式、Demo 儲存保留、傾斜授權／拒絕／無資料備援與連線失敗保持正式模式；新增後台登入／失敗／重新上鎖／到期、QR 目的站及可租借標籤。
+- 2 項正式後台模擬測試通過：登入後地點增刪改、QR 更新、重複代碼、執行中工單限制、連線失敗及認證過期。
 - 1 項本機 mock 串流回歸通過：就緒、錯槽、驗證、同步、重整、雲端完成與卡片高度／故事間距。
 - 瀏覽器套件攔截全部 `/api/v1/` 為測試資料；未發送正式工單、密碼或硬體操作。
 - 目視檢查桌面／手機玻璃門面與共用 Demo 客戶端。這是桌面 Chromium 手機模擬，陀螺儀測試使用模擬感應事件與授權結果，未宣稱 iPhone 實際感應驗收。使用者將於明天驗收實機借還；本次不建立真實訂單。
@@ -68,8 +74,8 @@ npm run test:preview:ui
 npm run test:preview:live
 ```
 
-線上測試可設定 `QA_BASE_URL=https://kj040921.github.io/smart-carrier-web-preview/`。mock 串流使用 Vite 5177 與本機 API 8766，可用 `MOCK_PYTHON` 指定 Python。
+線上測試可設定 `QA_BASE_URL=https://kj040921.github.io/flowcharge/`。mock 串流使用 Vite 5177 與本機 API 8766，可用 `MOCK_PYTHON` 指定 Python。
 
 ## 發布方式
 
-獨立儲存庫 `KJ040921/smart-carrier-web-preview` 的 main 發布第二正式站；原專案保存 `codex/mobile-ui-preview` 分支供版本控制。未合併原正式 main。`pages.yml` 的 repository/ref 條件與 `preview-pages.yml` 的獨立儲存庫條件維持，不替換原正式站。workflow 顯示名稱改為 Deploy second production site，檔名保留以相容既有部署設定。
+獨立儲存庫 `KJ040921/flowcharge` 的 main 發布第二正式站；原專案保存 `codex/mobile-ui-preview` 分支供版本控制。未合併原正式 main。`pages.yml` 的 repository/ref 條件與 `preview-pages.yml` 的獨立儲存庫條件維持，不替換原正式站。workflow 顯示名稱改為 Deploy second production site，檔名保留以相容既有部署設定。
