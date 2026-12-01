@@ -974,9 +974,13 @@ function HomeCards({ onOpen, onOpenAI }: { onOpen: (v: View) => void; onOpenAI: 
             className={`fc-service-tile fc-tile-${service.tint}`}
             onClick={() => (service.id === "ai" ? onOpenAI() : onOpen(service.id as View))}
           >
-            <service.icon size={26} />
+            <span className="fc-service-icon" aria-hidden="true">
+              <service.icon size={22} />
+            </span>
             <strong>{t(service.title, service.en)}</strong>
-            <span>{t(service.description, service.english)}</span>
+            <span className="fc-service-description">
+              {t(service.description, service.english)}
+            </span>
           </button>
         ))}
       </div>

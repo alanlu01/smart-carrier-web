@@ -296,7 +296,9 @@ test("product copy, exploration guide and existing management destinations", asy
     await explore.evaluate((e) => parseFloat(getComputedStyle(e).fontSize)),
   ).toBeGreaterThanOrEqual(16);
   expect(
-    await page.locator(".fc-section-title > p").evaluate((e) => e.getBoundingClientRect().height),
+    await page
+      .locator("#experience .fc-section-title > p")
+      .evaluate((e) => e.getBoundingClientRect().height),
   ).toBeLessThan(36);
   await expect(page.getByRole("link", { name: "操作體驗", exact: true })).toHaveCount(2);
   await expect(page.getByRole("link", { name: "體驗後台", exact: true })).toHaveAttribute(
@@ -855,4 +857,73 @@ test("rentable labels match customer and console without changing slot eligibili
   await expect(page.getByText("可租借", { exact: true })).toHaveCount(3);
   await expect(page.getByText("空槽", { exact: true })).toBeVisible();
   expect(await page.locator("body").innerText()).not.toContain("推估已充飽");
+});
+
+test("landing journey, knowledge categories and keyboard FAQ work in both languages", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await expect(page.locator("#journey li")).toHaveCount(4);
+  const preview = page.locator(".fc-service-phone img");
+  await preview.scrollIntoViewIfNeeded();
+  await expect
+    .poll(() =>
+      preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    )
+    .toBe(true);
+  await expect(page.locator(".fc-discovery-card")).toHaveCount(3);
+  const faq = page.locator(".fc-faq-item").first();
+  await faq.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(faq).toHaveAttribute("open", "");
+  await expect(faq.locator("p")).toContainText("透過網頁");
+  await page.keyboard.press("Enter");
+  await expect(faq).not.toHaveAttribute("open");
+  await page.getByRole("button", { name: "Switch to English" }).click();
+  await expect(preview).toHaveAttribute("src", /flowcharge-services-en.png$/);
+  await expect
+    .poll(() =>
+      preview.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    )
+    .toBe(true);
+  await expect(faq.locator("summary")).toContainText("Do I need to download an app?");
+  await faq.locator("summary").click();
+  await expect(faq.locator("p")).toContainText("browser");
+  await page.getByRole("button", { name: "切換成中文" }).click();
+  for (const [topic, label] of [
+    ["artifact", "文物介紹"],
+    ["fact", "冷知識"],
+    ["events", "近期展演"],
+  ]) {
+    await page.locator(`.fc-discovery-${topic} a`).click();
+    await expect(page.getByRole("button", { name: label, exact: true })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.goto("./");
+  }
+});
+
+test("all six service icons have colored bases while the rental keeps its glass and gradient", async ({
+  page,
+}) => {
+  await page.goto("./#/call?location=E1&demo=true");
+  const icons = page.locator(".fc-service-icon");
+  await expect(icons).toHaveCount(6);
+  const styles = await icons.evaluateAll((elements) =>
+    elements.map((element) => ({
+      background: getComputedStyle(element).backgroundColor,
+      width: element.getBoundingClientRect().width,
+    })),
+  );
+  expect(
+    styles.every((style) => style.background !== "rgba(0, 0, 0, 0)" && style.width >= 28),
+  ).toBe(true);
+  expect(new Set(styles.map((style) => style.background)).size).toBe(6);
+  expect(
+    await page
+      .locator(".fc-service-tile")
+      .first()
+      .evaluate((element) => getComputedStyle(element).backgroundImage),
+  ).toContain("linear-gradient");
 });

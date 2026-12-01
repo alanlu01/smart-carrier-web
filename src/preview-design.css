@@ -674,7 +674,7 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.fc-service-tile > span {
+.fc-service-tile > .fc-service-description {
   grid-column: 1/-1;
   color: #63758b;
   font-size: 14px;
@@ -685,17 +685,17 @@
   background: linear-gradient(130deg, #3d57cd, #7454d8);
   border-color: transparent;
 }
-.fc-service-tile:first-child > span {
+.fc-service-tile:first-child > .fc-service-description {
   color: #e2e5ff;
 }
-.fc-tile-teal > svg {
+.fc-tile-teal .fc-service-icon {
   color: #2b8d81;
 }
-.fc-tile-orange > svg,
-.fc-tile-amber > svg {
+.fc-tile-orange .fc-service-icon,
+.fc-tile-amber .fc-service-icon {
   color: #d58a34;
 }
-.fc-tile-purple > svg {
+.fc-tile-purple .fc-service-icon {
   color: #9162c0;
 }
 .fc-service-page.fc-has-task .fc-service-shell {

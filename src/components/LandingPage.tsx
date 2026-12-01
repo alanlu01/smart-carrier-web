@@ -4,10 +4,14 @@ import {
   ArrowDown,
   ArrowRight,
   BatteryCharging,
+  BookOpen,
   Bot,
   Check,
+  CheckCircle2,
+  ChevronDown,
   ChevronRight,
   CirclePlay,
+  CalendarDays,
   Cpu,
   Globe2,
   Navigation,
@@ -19,6 +23,7 @@ import {
 } from "lucide-react";
 import { LanguageToggle, useLanguage } from "@/lib/i18n";
 import { useLandingMotion } from "@/lib/use-landing-motion";
+import { activeVenue } from "@/data/venue";
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}images/${name}`;
 
@@ -68,8 +73,8 @@ export function LandingPage() {
       icon: Navigation,
       zh: "自主移動",
       en: "Indoor navigation",
-      body: "掃描固定服務點，讓機器人前往鄰近位置。",
-      english: "Scan a fixed service point to request the robot nearby.",
+      body: "掃描服務點，讓機器人前往鄰近位置。",
+      english: "Scan a service point to request the robot nearby.",
       position: "fc-hotspot-bottom",
     },
   ];
@@ -78,8 +83,8 @@ export function LandingPage() {
       icon: BatteryCharging,
       title: "手機快沒電？",
       english: "Running low?",
-      body: "選擇借用或歸還，讓機器人前往固定服務點。",
-      en: "Request a power bank or arrange a return at a fixed service point.",
+      body: "選擇借用或歸還，讓機器人前往服務點。",
+      en: "Request a power bank or arrange a return at a service point.",
       color: "indigo",
     },
     {
@@ -97,6 +102,103 @@ export function LandingPage() {
       body: "讀一則文物故事，從場域知識庫延伸探索。",
       en: "Discover an artifact story and explore the venue knowledge library.",
       color: "amber",
+    },
+  ];
+  const journey = [
+    {
+      icon: QrCode,
+      title: "掃碼開啟服務",
+      en: "Scan to begin",
+      body: "掃描場域 QR Code，開啟您所在服務點的網頁。",
+      english: "Scan a venue QR code to open the page for your service point.",
+    },
+    {
+      icon: Smartphone,
+      title: "選擇您的需求",
+      en: "Choose your service",
+      body: "租借、歸還或場域導航，從手機選單開始。",
+      english: "Choose a rental, a return or indoor guidance on your phone.",
+    },
+    {
+      icon: Bot,
+      title: "讓機器人前往",
+      en: "Follow its progress",
+      body: "確認服務點，從畫面掌握機器人的前往進度。",
+      english: "Confirm the service point and follow the robot's progress.",
+    },
+    {
+      icon: CheckCircle2,
+      title: "完成服務交接",
+      en: "Complete the handoff",
+      body: "借還時依指定槽位取放，系統確認後顯示完成。",
+      english: "For rentals and returns, use the indicated slot and receive confirmation.",
+    },
+  ];
+  const artifact = activeVenue.snippets.find((item) => item.id === "mao-cauldron");
+  const fact = activeVenue.snippets.find((item) => item.id === "stone-pores");
+  const discoveries = [
+    {
+      topic: "artifact" as const,
+      icon: BookOpen,
+      title: artifact?.title ?? "走近一件文物",
+      en: "The story inside the Mao Gong Ding",
+      body: artifact?.lines[1] ?? "從器物細節，讀懂歷史裡的故事。",
+      english:
+        "Around 500 characters of inscription inside this bronze vessel offer clues to its story.",
+    },
+    {
+      topic: "fact" as const,
+      icon: Sparkles,
+      title: fact?.title ?? "發現一則冷知識",
+      en: "How does a stone get pores?",
+      body: fact?.lines[0] ?? "換個角度，發現文物的有趣細節。",
+      english: "Tiny drilled marks on the Meat-shaped Stone create the effect of pores in skin.",
+    },
+    {
+      topic: "events" as const,
+      icon: CalendarDays,
+      title: "下一站，走進展覽",
+      en: "Find your next exhibition",
+      body: "從展覽主題到文化活動，找找下一個想探索的方向。",
+      english: "Explore exhibition themes and cultural activities for your next stop.",
+    },
+  ];
+  const faqs = [
+    {
+      question: "需要下載 App 嗎？",
+      en: "Do I need to download an app?",
+      answer: "使用手機掃描場域 QR Code，即可透過網頁選擇服務。",
+      english: "Scan a venue QR code with your phone to choose a service in your browser.",
+    },
+    {
+      question: "機器人會到哪裡服務？",
+      en: "Where will the robot meet me?",
+      answer: "依您掃碼所在的服務點安排服務；使用場域導航時，可從選單選擇目的地。",
+      english:
+        "Service is arranged for the point identified by your QR code. For indoor guidance, choose a destination from the menu.",
+    },
+    {
+      question: "如何租借或歸還行動電源？",
+      en: "How do I rent or return a power bank?",
+      answer:
+        "選擇租借或歸還並依畫面完成申請。機器人抵達後，依畫面指定的槽位與取放指示操作，系統確認後即顯示完成。",
+      english:
+        "Choose rent or return and follow the on-screen steps. When the robot arrives, use the indicated slot and follow the handling instructions until completion is confirmed.",
+    },
+    {
+      question: "等待服務時可以探索什麼？",
+      en: "What can I explore while waiting?",
+      answer:
+        "服務畫面的場域小故事帶您認識文物與冷知識，也可以從服務首頁的場域知識庫閱讀更多內容與展演資訊。",
+      english:
+        "Venue stories introduce artifacts and fun facts. Open the knowledge library from the service home screen for more stories and exhibition information.",
+    },
+    {
+      question: "可以切換英文嗎？",
+      en: "Can I switch languages?",
+      answer: "點選右上角的語言按鈕，即可切換中英文服務介面。",
+      english:
+        "Use the language button at the top right to switch between Chinese and English service interfaces.",
     },
   ];
   return (
@@ -259,7 +361,7 @@ export function LandingPage() {
           </span>
         </div>
       </div>
-      <section id="experience" className="fc-section">
+      <section id="experience" className="fc-section fc-experience">
         <div className="fc-section-title" data-reveal>
           <div>
             <p className="fc-eyebrow">{t("從一個需求開始", "MADE FOR YOUR VISIT")}</p>
@@ -296,6 +398,54 @@ export function LandingPage() {
               )}
             </article>
           ))}
+        </div>
+      </section>
+      <section id="journey" className="fc-section fc-journey" aria-labelledby="journey-title">
+        <div className="fc-section-title" data-reveal>
+          <div>
+            <p className="fc-eyebrow">{t("一掃，就開始", "A FEW SIMPLE STEPS")}</p>
+            <h2 id="journey-title">
+              {t("從掃碼，到服務完成。", "From a scan to a completed service.")}
+            </h2>
+          </div>
+          <p>{t("每個階段，都能從手機掌握。", "Follow every stage on your phone.")}</p>
+        </div>
+        <div className="fc-journey-layout">
+          <figure className="fc-service-phone" data-reveal>
+            <div className="fc-phone-speaker" aria-hidden="true" />
+            <img
+              src={asset(`flowcharge-services-${language === "en" ? "en" : "zh"}.png`)}
+              alt={t(
+                "FlowCharge 客戶端六大服務選單",
+                "The six-service menu in the FlowCharge customer interface",
+              )}
+              width="330"
+              height="341"
+              loading="lazy"
+            />
+            <figcaption>
+              {t(
+                "選擇需要的服務，接下來交給 FlowCharge。",
+                "Choose a service. FlowCharge takes it from here.",
+              )}
+            </figcaption>
+          </figure>
+          <ol className="fc-journey-grid">
+            {journey.map((step, index) => (
+              <li
+                className="fc-journey-step"
+                key={step.en}
+                data-reveal
+                style={{ transitionDelay: `${index * 110}ms` }}
+              >
+                <span className="fc-journey-icon">
+                  <step.icon size={25} aria-hidden="true" />
+                </span>
+                <h3>{t(step.title, step.en)}</h3>
+                <p>{t(step.body, step.english)}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
       <section id="film" ref={filmRef} className="fc-film-section">
@@ -356,6 +506,59 @@ export function LandingPage() {
           </div>
         </div>
       </section>
+      <section id="discovery" className="fc-section fc-discovery" aria-labelledby="discovery-title">
+        <div className="fc-section-title" data-reveal>
+          <div>
+            <p className="fc-eyebrow">
+              {t("在故宮，多一點發現", "DISCOVER THE NATIONAL PALACE MUSEUM")}
+            </p>
+            <h2 id="discovery-title">
+              {t("補電片刻，也能探索故宮。", "A little charge. A little discovery.")}
+            </h2>
+          </div>
+          <p>
+            {t(
+              "一段故事、一個細節，讓行程多一份收穫。",
+              "Stories and small details to enrich your visit.",
+            )}
+          </p>
+        </div>
+        <div className="fc-discovery-grid">
+          {discoveries.map((item, index) => (
+            <article
+              className={`fc-discovery-card fc-discovery-${item.topic}`}
+              key={item.topic}
+              data-reveal
+              style={{ transitionDelay: `${index * 100}ms` }}
+            >
+              <div className="fc-discovery-label">
+                <item.icon size={22} aria-hidden="true" />
+                {t(activeVenue.labels[item.topic].zh, activeVenue.labels[item.topic].en)}
+              </div>
+              <h3>{t(item.title, item.en)}</h3>
+              <p>{t(item.body, item.english)}</p>
+              <Link to="/knowledge" search={{ topic: item.topic }} className="fc-discovery-link">
+                {t(
+                  item.topic === "events"
+                    ? "查看展演資訊"
+                    : item.topic === "artifact"
+                      ? "探索文物介紹"
+                      : "閱讀更多冷知識",
+                  item.topic === "events"
+                    ? "Explore what's on"
+                    : item.topic === "artifact"
+                      ? "Explore the collections"
+                      : "Discover more fun facts",
+                )}
+                <ChevronRight size={17} aria-hidden="true" />
+              </Link>
+              <span className="fc-discovery-source">
+                {t("資料來源：國立故宮博物院", "Source: National Palace Museum")}
+              </span>
+            </article>
+          ))}
+        </div>
+      </section>
       <section className="fc-section fc-confidence">
         <div className="fc-section-title" data-reveal>
           <div>
@@ -389,6 +592,29 @@ export function LandingPage() {
               )}
             </p>
           </article>
+        </div>
+      </section>
+      <section id="faq" className="fc-section fc-faq" aria-labelledby="faq-title">
+        <div className="fc-faq-intro" data-reveal>
+          <p className="fc-eyebrow">{t("開始之前，先了解", "GOOD TO KNOW")}</p>
+          <h2 id="faq-title">{t("您可能想知道。", "A few things you might ask.")}</h2>
+          <p>
+            {t(
+              "從第一次掃碼，到完成服務，答案都在這裡。",
+              "From your first scan to a completed service, start here.",
+            )}
+          </p>
+        </div>
+        <div className="fc-faq-list">
+          {faqs.map((faq) => (
+            <details key={faq.en} className="fc-faq-item" data-reveal>
+              <summary>
+                {t(faq.question, faq.en)}
+                <ChevronDown size={20} aria-hidden="true" />
+              </summary>
+              <p>{t(faq.answer, faq.english)}</p>
+            </details>
+          ))}
         </div>
       </section>
       <section className="fc-final-cta" data-reveal>

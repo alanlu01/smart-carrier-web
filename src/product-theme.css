@@ -1,6 +1,7 @@
 /* Product presentation and compact mobile rhythm. Operational state gates stay in code. */
 .fc-hero-wrap {
   background:
+    linear-gradient(0deg, #f9fbfe 0, #f9fbfecc 60px, #e4f6ff66 140px, transparent 230px),
     radial-gradient(ellipse at 75% 25%, #ffffff26, transparent 55%),
     linear-gradient(150deg, #227ef5 0%, #1db5e5 62%, #dff5fe 100%);
 }
@@ -176,11 +177,47 @@
   min-height: 86px;
   border-radius: 14px;
 }
-.fc-service-tile > svg {
+.fc-service-tile > .fc-service-icon {
   grid-row: 1;
   grid-column: 1;
-  width: 22px;
-  height: 22px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: -4px;
+  border-radius: 10px;
+  background: var(--fc-icon-bg, #e5edff);
+}
+.fc-service-icon > svg {
+  width: 21px;
+  height: 21px;
+}
+.fc-service-tile:first-child > .fc-service-icon {
+  background: #ffffff30;
+  border: 1px solid #ffffff55;
+  box-shadow:
+    0 3px 9px #25247816,
+    inset 0 1px 0 #ffffff33;
+  backdrop-filter: blur(10px);
+  color: white;
+}
+.fc-tile-orange {
+  --fc-icon-bg: #fff0dc;
+}
+.fc-tile-teal {
+  --fc-icon-bg: #dff5ed;
+}
+.fc-tile-blue {
+  --fc-icon-bg: #e2eeff;
+}
+.fc-tile-blue .fc-service-icon {
+  color: #316cb1;
+}
+.fc-tile-amber {
+  --fc-icon-bg: #fff1db;
+}
+.fc-tile-purple {
+  --fc-icon-bg: #f0e5fb;
 }
 .fc-service-tile strong {
   grid-row: 1;
@@ -189,7 +226,7 @@
   line-height: 1.35;
   overflow-wrap: normal;
 }
-.fc-service-tile > span {
+.fc-service-tile > .fc-service-description {
   grid-column: 1 / -1;
   font-size: 12px;
   line-height: 1.4;
@@ -1207,7 +1244,7 @@
 
 /* Color stays within the landing page; customer layouts keep their existing rhythm. */
 .fc-landing {
-  background: linear-gradient(180deg, #f9fbfe 35%, #f0f7ff 100%);
+  background: #f9fbfe;
 }
 .fc-landing .fc-story-indigo {
   background: linear-gradient(145deg, #f2f4ff, #e8edff);
@@ -1290,5 +1327,348 @@
   }
   .fc-landing .fc-confidence-grid > article {
     padding: 20px;
+  }
+}
+
+/* The service journey connects the product story to the existing customer screen. */
+.fc-experience {
+  padding-bottom: 44px;
+}
+.fc-journey {
+  padding-top: 44px;
+}
+.fc-journey-layout {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  align-items: center;
+  gap: 76px;
+  padding: 20px 32px 0;
+}
+.fc-service-phone {
+  margin: 0;
+  padding: 14px 10px 18px;
+  border: 1px solid #ffffff;
+  border-radius: 34px;
+  background: linear-gradient(145deg, #fff, #e6f2ff);
+  box-shadow:
+    0 18px 50px #426b9c1a,
+    0 0 0 5px #e6edf580;
+  transform: rotate(-3deg);
+}
+.fc-phone-speaker {
+  width: 52px;
+  height: 5px;
+  border-radius: 8px;
+  background: #c9d9e8;
+  margin: 0 auto 15px;
+}
+.fc-service-phone img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 22px;
+  background: white;
+}
+.fc-service-phone figcaption {
+  padding: 16px 10px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  text-align: center;
+  color: #547291;
+}
+.fc-journey-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 36px 28px;
+}
+.fc-journey-step {
+  position: relative;
+  min-width: 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid #e1eaf5;
+}
+.fc-journey-step::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  background: linear-gradient(#5188eb, #8cbce8);
+  transform-origin: top;
+  transform: scaleY(1);
+  transition: transform 700ms ease;
+}
+.fc-motion-ready .fc-journey-step:not(.is-revealed):not(:focus-within)::before {
+  transform: scaleY(0);
+}
+.fc-journey-icon {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  color: #316dc1;
+  background: #e4edff;
+  box-shadow: inset 0 1px 0 #fff;
+}
+.fc-journey-step:nth-child(2) .fc-journey-icon {
+  color: #087d72;
+  background: #dff6ef;
+}
+.fc-journey-step:nth-child(3) .fc-journey-icon {
+  color: #7952b1;
+  background: #eee5fd;
+}
+.fc-journey-step:nth-child(4) .fc-journey-icon {
+  color: #158162;
+  background: #def5e8;
+}
+.fc-journey-step h3 {
+  margin: 16px 0 8px;
+  font-size: 19px;
+  line-height: 1.5;
+  font-weight: 750;
+}
+.fc-journey-step p {
+  margin: 0;
+  color: #627b96;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.fc-discovery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+}
+.fc-discovery-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 28px;
+  border: 1px solid #d8e9e0;
+  border-radius: 24px;
+  background: linear-gradient(145deg, #f2fcf7, #e5f4ed);
+}
+.fc-discovery-fact {
+  background: linear-gradient(145deg, #fff9ee, #fff0dc);
+  border-color: #f0dfc5;
+}
+.fc-discovery-events {
+  background: linear-gradient(145deg, #eff6ff, #e9edff);
+  border-color: #d4e1f6;
+}
+.fc-discovery-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #257759;
+  font-size: 14px;
+  font-weight: 700;
+}
+.fc-discovery-fact .fc-discovery-label {
+  color: #a36314;
+}
+.fc-discovery-events .fc-discovery-label {
+  color: #4169b1;
+}
+.fc-discovery-card h3 {
+  font-size: 22px;
+  font-weight: 750;
+  line-height: 1.6;
+  margin: 24px 0 12px;
+}
+.fc-discovery-card > p {
+  color: #58716e;
+  font-size: 15px;
+  line-height: 1.9;
+  margin: 0 0 20px;
+}
+.fc-discovery-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  gap: 7px;
+  min-height: 44px;
+  color: #235f81;
+  font-size: 15px;
+  font-weight: 700;
+  margin-top: auto;
+}
+.fc-discovery-source {
+  display: block;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #6d8b7b22;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #667d79;
+}
+.fc-discovery-card {
+  transition: box-shadow 250ms;
+}
+.fc-discovery-card:hover {
+  box-shadow: 0 16px 32px #3e6d8f12;
+}
+
+.fc-faq {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 72px;
+  padding-top: 40px;
+}
+.fc-faq-intro > p:last-child {
+  margin-top: 18px;
+  color: #627b96;
+  font-size: 15px;
+  line-height: 1.9;
+  max-width: 290px;
+}
+.fc-faq-list {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+.fc-faq-item {
+  background: #ffffffb8;
+  border: 1px solid #dce7f3;
+  border-radius: 18px;
+  overflow: clip;
+}
+.fc-faq-item summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 22px;
+  cursor: pointer;
+  color: #294c74;
+  font-size: 16px;
+  line-height: 1.6;
+  font-weight: 700;
+}
+.fc-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+.fc-faq-item summary svg {
+  flex-shrink: 0;
+  transition: transform 200ms;
+}
+.fc-faq-item[open] {
+  background: #f0f7ff;
+  border-color: #bed5ef;
+}
+.fc-faq-item:focus-within {
+  outline: 3px solid #ffbf60;
+  outline-offset: 4px;
+}
+.fc-faq-item[open] summary svg {
+  transform: rotate(180deg);
+}
+.fc-faq-item > p {
+  margin: 0;
+  padding: 0 22px 22px;
+  font-size: 15px;
+  line-height: 1.95;
+  color: #58728d;
+}
+.fc-faq-item[open] > p {
+  animation: fc-faq-open 180ms ease-out;
+}
+@keyframes fc-faq-open {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 1000px) {
+  .fc-journey-layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 40px;
+    padding-inline: 0;
+  }
+  .fc-discovery-card {
+    padding: 22px;
+  }
+  .fc-faq {
+    gap: 36px;
+  }
+}
+@media (max-width: 800px) {
+  .fc-hero-wrap {
+    background:
+      linear-gradient(0deg, #f9fbfe 0, #f9fbfecc 35px, #e4f6ff66 85px, transparent 150px),
+      radial-gradient(ellipse at 75% 25%, #ffffff26, transparent 55%),
+      linear-gradient(150deg, #227ef5 0%, #1db5e5 62%, #dff5fe 100%);
+  }
+  .fc-experience {
+    padding-top: 28px;
+    padding-bottom: 28px;
+  }
+  .fc-journey {
+    padding-top: 28px;
+  }
+  .fc-journey-layout {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding-top: 8px;
+  }
+  .fc-service-phone {
+    max-width: 270px;
+    margin-inline: auto;
+  }
+  .fc-journey-grid {
+    gap: 28px 18px;
+  }
+  .fc-journey-step {
+    padding-left: 12px;
+  }
+  .fc-journey-step h3 {
+    font-size: 17px;
+  }
+  .fc-journey-step p {
+    font-size: 14px;
+  }
+  .fc-discovery-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .fc-discovery-card h3 {
+    margin-top: 18px;
+    font-size: 21px;
+  }
+  .fc-faq {
+    grid-template-columns: 1fr;
+    gap: 22px;
+    padding-top: 30px;
+  }
+  .fc-faq-intro > p:last-child {
+    max-width: none;
+  }
+  .fc-faq-item summary {
+    padding: 17px 18px;
+    font-size: 15px;
+  }
+  .fc-faq-item > p {
+    padding: 0 18px 18px;
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-faq-item[open] > p {
+    animation: none;
+  }
+  .fc-journey-step::before,
+  .fc-faq-item summary svg {
+    transition: none;
   }
 }
